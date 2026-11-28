@@ -93,6 +93,9 @@ table.grid{border-collapse:separate;border-spacing:0;font-size:14px}
 .restable td.n{text-align:left;white-space:nowrap}
 .restable tr.near td{background:var(--warn)}
 .restable .pc{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+.result-order{margin:14px 0 10px}
+.result-order label{display:inline-flex;align-items:center;gap:6px;max-width:100%;font-size:14px}
+.result-order select{min-width:0;max-width:100%}
 .gsel{appearance:none;-webkit-appearance:none;border:1px solid transparent;background:var(--soft);border-radius:8px;padding:2px 8px;font-weight:700;cursor:pointer;text-align:center;min-width:40px}
 .gsel.A{color:var(--A)}.gsel.B{color:var(--B)}.gsel.C{color:var(--C)}
 .gsel.o{border-color:var(--ink)}
@@ -476,7 +479,8 @@ function normPref(p){p=p&&typeof p==='object'?p:{};const arr=a=>Array.isArray(a)
   const chg=pick({h:2,kan:2,only:false},p.chg),bk=pick({last:0,auto:0,first:0,every:7},p.bk);
   const L=p.lock,lock=L&&typeof L.hash==='string'&&typeof L.salt==='string'?{hash:L.hash,salt:L.salt,idle:[0,5,10,30].includes(+L.idle)?+L.idle:10}:null;
   const seen={};if(p.seen&&typeof p.seen==='object')SEEN_KEYS.forEach(k=>{if(p.seen[k]===true)seen[k]=true});
-  return{bank,slip,miss,chg,bk,lock,mode:p.mode==='full'||p.mode==='easy'?p.mode:null,tour:p.tour===true,seen}}
+  const resultSort=pick({key:'roster',dir:'desc'},p.resultSort);
+  return{bank,slip,miss,chg,bk,lock,resultSort,mode:p.mode==='full'||p.mode==='easy'?p.mode:null,tour:p.tour===true,seen}}
 const bankOf=name=>S.pref.bank[name]??=[[],[],[]];
 function normClass(c){c.ovr??={};c.rt??={};c.cm??={};c.rule=normRule(c.rule);const K=c.rule.kan.length;
   c.students.forEach(s=>{if(s.out!==true)delete s.out});
@@ -867,6 +871,25 @@ function editItemDlg(c,it){
 }
 
 /* ---------- 結果 ---------- */
+// 入力は出席番号順。同じ値の行はその順を保ち、未算出は昇順でも降順でも最後に置く。
+function orderResultRows(rows,key,dir){
+  if(key==='roster')return rows;
+  const display=rows.slice();
+  if(key==='border')return display.sort((a,b)=>Number(b.x.near)-Number(a.x.near));
+  const sign=dir==='asc'?1:-1;
+  function compare(a,b){
+    if(a==null||b==null)return Number(a==null)-Number(b==null);
+    return sign*(a-b);
+  }
+  const criterion=Number(key.slice(1));
+  return display.sort(({x:a},{x:b})=>{
+    if(key==='total')return compare(a.p,b.p);
+    if(key==='grade')return compare(a.h,b.h)||(a.h==null?0:compare(a.p,b.p));
+    const left=a.k[criterion],right=b.k[criterion];
+    return compare(GV[left.g],GV[right.g])||compare(left.p,right.p);
+  });
+}
+
 function rResult(c,v){
   const st=sorted(c),r=c.rule,K=r.kan.length,hs=r.hs,lvOn=r.useLv;
   const yr=c.kind==='year';
@@ -880,6 +903,13 @@ function rResult(c,v){
   const emptyKan=yr?[]:KI(r).filter(k=>!c.items.some(it=>it.k===k));
   const ps=res.map(o=>o.x.p).filter(p=>p!=null),avgP=ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:null;
   const LV=LVK.map(g=>lvl(r,g));
+  const orderChoices=[['roster','出席番号'],...(hs?[['grade','評定']]:[]),['total',K>1?'総合の得点率':'得点率']];
+  if(lvOn||K>1)r.kan.forEach((name,i)=>orderChoices.push(['k'+i,name]));
+  orderChoices.push(['border','境目の生徒を先に']);
+  const pref=S.pref.resultSort;
+  const sortKey=orderChoices.some(([key])=>key===pref.key)?pref.key:'roster';
+  const sortDir=pref.dir==='asc'?'asc':'desc';
+  const displayRows=orderResultRows(res,sortKey,sortDir);
   v.innerHTML=`<section class="hero"><div class="eyebrow">結果</div><h1>${esc(c.name)}</h1>${stepper(c,'result')}
   <div class="warnline">
     ${miss?`<span class="pill w">まだ入れていない点数：${miss}か所</span>`:'<span class="pill">点数はすべて入力済み</span>'}
@@ -896,16 +926,44 @@ function rResult(c,v){
   </div>
   <section class="card">
     <div class="row noprint" style="margin-bottom:10px"><button class="btn pri" id="cAll">表をコピー</button>${hs?'<button class="btn" id="cH">評定だけコピー</button>':''}<button class="btn" id="xlsx">Excelで保存</button><button class="btn" id="csv">CSVで保存</button><button class="btn" id="prt">印刷</button></div>
-    <p class="sub noprint">${lvOn||hs?`${lvOn?esc(LV.join('・')):''}${lvOn&&hs?'や':''}${hs?'評定':''}は、押して手で変えられます（黒い枠＝手で変えたもの）。`:''}コピーやCSVは番号順で、Excelや校務システムにそのまま貼り付けられます。</p>
+    <p class="sub noprint">${lvOn||hs?`${lvOn?esc(LV.join('・')):''}${lvOn&&hs?'や':''}${hs?'評定':''}は、押して手で変えられます（黒い枠＝手で変えたもの）。`:''}コピー・CSV・Excelは出席番号順、印刷は画面の表示順です。</p>
+    <div class="row result-order noprint">
+      <label>並べ替え <select id="resultSortKey" class="dsel">${orderChoices.map(([key,label])=>`<option value="${key}"${key===sortKey?' selected':''}>${esc(label)}</option>`).join('')}</select></label>
+      <label${sortKey==='roster'||sortKey==='border'?' hidden':''}>順序 <select id="resultSortDir" class="dsel"><option value="desc"${sortDir==='desc'?' selected':''}>高い順</option><option value="asc"${sortDir==='asc'?' selected':''}>低い順</option></select></label>
+    </div>
     <div class="scroll"><table class="restable"><thead><tr><th style="text-align:left">番号・名前</th>${KI(r).map(k=>`<th title="${esc(r.kan[k])}">${esc(K>1?KAN_SHORT[k]:'得点率')}</th>`).join('')}${K>1?'<th>総合</th>':''}${hs?'<th>評定</th>':''}<th class="note">メモ</th></tr></thead>
-    <tbody>${res.map(({s,x})=>`<tr class="${x.near?'near':''}" data-sid="${s.id}"><td class="n"><span class="pc">${s.num??''}</span> ${esc(s.name)}</td>
+    <tbody>${displayRows.map(({s,x})=>`<tr class="${x.near?'near':''}" data-sid="${s.id}"><td class="n"><span class="pc">${s.num??''}</span> ${esc(s.name)}</td>
       ${x.k.map((k,i)=>`<td>${lvOn?gradeSel(r,'k'+i,k.g,k.auto,k.o)+' <span class="pc">'+r1(k.p)+'</span>':'<b>'+r1(k.p)+'</b>'}</td>`).join('')}
       ${K>1?`<td class="pc">${r1(x.p)}</td>`:''}${hs?`<td>${hyoSel(r,x)}</td>`:''}<td class="note">${noteTxt(c,x)}</td></tr>`).join('')}</tbody></table></div>
   </section>`;
   bindGo(v);
-  v.querySelector('.restable').addEventListener('change',e=>{const sel=e.target.closest('select[data-f]');if(!sel)return;const sid=sel.closest('tr').dataset.sid;
-    const o=c.ovr[sid]??={};if(sel.value)o[sel.dataset.f]=sel.dataset.f==='h'?+sel.value:sel.value;else delete o[sel.dataset.f];
-    if(!Object.keys(o).length)delete c.ovr[sid];save();reDraw()});
+  function changeOrder(e){
+    pref.key=$('#resultSortKey').value;
+    pref.dir=$('#resultSortDir').value;
+    const controlId=e.target.id;
+    save();reDraw();
+    document.getElementById(controlId).focus({preventScroll:true});
+  }
+  $('#resultSortKey').onchange=changeOrder;
+  $('#resultSortDir').onchange=changeOrder;
+  v.querySelector('.restable').addEventListener('change',e=>{
+    const sel=e.target.closest('select[data-f]');
+    if(!sel)return;
+    const sid=sel.closest('tr').dataset.sid,field=sel.dataset.f;
+    const scroll=sel.closest('.scroll');
+    const offset=sel.getBoundingClientRect().top-scroll.getBoundingClientRect().top;
+    const left=scroll.scrollLeft;
+    const override=c.ovr[sid]??={};
+    if(sel.value)override[field]=field==='h'?Number(sel.value):sel.value;
+    else delete override[field];
+    if(!Object.keys(override).length)delete c.ovr[sid];
+    save();reDraw();
+    const updated=v.querySelector(`tr[data-sid="${CSS.escape(sid)}"] select[data-f="${field}"]`);
+    const container=updated.closest('.scroll');
+    container.scrollTop+=updated.getBoundingClientRect().top-container.getBoundingClientRect().top-offset;
+    container.scrollLeft=left;
+    updated.focus({preventScroll:true});
+  });
   $('#cH')&&($('#cH').onclick=()=>copyText(res.map(({x})=>x.h??'').join('\n')));
   $('#cAll').onclick=()=>copyText(expTable(c,res).map(row=>row.join('\t')).join('\n'));
   $('#xlsx').onclick=()=>exportXlsx(c);
