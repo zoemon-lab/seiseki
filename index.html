@@ -7,7 +7,7 @@
 <meta name="description" content="点数を入れるだけで、観点別のA・B・Cと評定を自動で計算。データは端末の中だけ。">
 <meta name="theme-color" content="#000000">
 <title>成績まとめ</title>
-<link rel="manifest" href="manifest.json">
+<script>/* ファイルで開いたとき（オフライン版）は manifest を読まない */if(location.protocol!=='file:')document.write('<link rel="manifest" href="manifest.json">')</script>
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="成績まとめ">
@@ -360,6 +360,7 @@ body.touring{overflow-anchor:none}
 .dbox{display:flex;flex-direction:column;gap:8px;background:var(--soft);border-radius:14px;padding:12px 14px}
 .dbox>b{font-size:15px}.dbox>small{color:var(--sub);font-size:12px;line-height:1.5}
 .dbox .opt{padding:0}
+.offSteps{margin:10px 0;padding-left:22px;display:grid;gap:10px;line-height:1.6}.offSteps small{color:var(--sub)}
 #bkBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:12px;width:min(640px,calc(100vw - 24px));
   background:rgba(29,29,31,.94);color:#f5f5f7;border-radius:16px;padding:10px 12px 10px 16px;font-size:14px;box-shadow:0 10px 40px rgba(0,0,0,.3);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
 #bkBar #bkMsg{flex:1;line-height:1.5}
@@ -389,7 +390,7 @@ body.touring{overflow-anchor:none}
   </nav>
 </header>
 <main id="view"></main>
-<footer>成績まとめ v4.0 ・ 入れたデータはこの端末の中だけに保存され、外には送られません。</footer>
+<footer>成績まとめ v4.1<span id="offMark"></span> ・ 入れたデータはこの端末の中だけに保存され、外には送られません。</footer>
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
 <div id="toast" role="status"></div>
 <div id="bkBar" hidden role="status"><span id="bkMsg"></span><span class="row" style="flex:none"><button class="btn sm pri" id="bkNow">今すぐ保存</button><button class="btn sm" id="bkLater">あとで</button></span></div>
@@ -660,7 +661,7 @@ function welcome(){return`<section class="hero big"><div class="eyebrow">観点�
   <h1>点数を入れるだけ。<br>評価と評定まで。</h1>
   <p>名簿を貼って、点数を入れるだけ。観点ごとの評価と評定を自動で出します。小学校・中学校・高校、どの成績処理にも合わせられます。</p>
   <div class="heroCta"><input type="text" id="wName" placeholder="クラス名（例：2年1組 数学 2学期）" maxlength="40"><button class="btn pri go" id="wGo">はじめる</button></div>
-  <div class="row heroSub"><button class="btn" id="wSample">▶ サンプルで使い方を見る（1分）</button><button class="btn" id="wRestore">バックアップから戻す</button></div></section>
+  <div class="row heroSub"><button class="btn" id="wSample">▶ サンプルで使い方を見る（1分）</button><button class="btn" id="wRestore">バックアップから戻す</button>${IS_FILE?'':'<button class="btn" id="wOff">学校のパソコン用（オフライン版）</button>'}</div></section>
   <div class="tiles">
     <section class="tile" style="--g1:#0a84ff;--g2:#5e5ce6"><i>${ICON.steps}</i><h3>3ステップで、かんたん</h3><p>名簿 → 点数 → 結果。画面ごとの案内つきで、はじめてでも迷いません。</p></section>
     <section class="tile" style="--g1:#bf5af2;--g2:#ff375f"><i>${ICON.sliders}</i><h3>どんな成績処理にも</h3><p>観点の数、A・B・C（◎○△など）の表し方、評定の段階を自由に決められます。</p></section>
@@ -675,6 +676,7 @@ function bindWelcome(){
   $('#wGo').onclick=()=>newClassDlg($('#wName').value.trim());$('#wName').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)newClassDlg($('#wName').value.trim())};
   $('#wSample').onclick=()=>startSample(true);
   $('#wRestore').onclick=()=>pickFile(restore);
+  $('#wOff')&&($('#wOff').onclick=offDlg);
 }
 function startSample(withTour){const c=sampleClass();S.classes.push(c);S.cur=c.id;S.tab='roster';save();render();scrollTo(0,0);
   if(withTour)tourStart('main');else toast('サンプルのクラスを作りました。名前と点数は架空です')}
@@ -1550,7 +1552,8 @@ const FAQ=[
   ['転出した生徒は？','名簿の「転出」を押すと、点数を残したまま計算や一覧から外せます。名簿の下の「転出した生徒」から戻せます。'],
   ['ロイロなどの提出記録を使うには？','提出記録をExcelかCSVで保存し、「点数」の「キリマル・Excelから読み込む」で選びます。提出の列は○・×として、または1つの「提出率」にまとめて読み込めます。'],
   ['データが消えないようにするには？','「ルール」の「データを守る」で、バックアップの保存、自動保存（パソコンのChrome・Edge）、以前の状態に戻す、が使えます。保存を忘れていると、画面の下でお知らせします。'],
-  ['アプリとして使うには？','公開版をSafariやChromeで開き、「ホーム画面に追加」（パソコンは「インストール」）を押すと、アプリのように使えます。インターネットがなくても動きます。']];
+  ['アプリとして使うには？','公開版をSafariやChromeで開き、「ホーム画面に追加」（パソコンは「インストール」）を押すと、アプリのように使えます。インターネットがなくても動きます。'],
+  ['学校のパソコンでサイトが開けない','「ルール」の「データを守る」（はじめの画面なら「学校のパソコン用」）から、アプリを1つのファイル（成績まとめ.html）として保存できます。そのファイルを学校のパソコンに移して、ChromeかEdgeで開くとそのまま使えます。データはそのパソコンに保存され、サイト版とは別なので、続きはバックアップで移します。']];
 function helpDlg(){const c=cur(),key=c?(c.kind==='year'&&S.tab==='grid'?'terms':S.tab):null;
   const mNote=m=>m==='easy'?'名簿・点数・結果・ルールだけを表示します。はじめての方におすすめです。':'所見の下書き・資料（未提出一覧・会議資料・学期比較・個人票）や、細かいルールも表示します。';
   dlg(`<div id="hpRoot"><h3>使い方とヘルプ</h3>
@@ -1610,6 +1613,18 @@ async function afResume(){if(!afH)return;try{afOK=(await afH.requestPermission({
 async function afStop(){if(!confirm('自動保存をやめます（ファイルはそのまま残ります）。よろしいですか？'))return;afH=null;afOK=false;afName='';await idbSet('autofile',null);reDraw();toast('自動保存をやめました')}
 function afQueue(){if(!afH||!afOK)return;clearTimeout(afT);afT=setTimeout(afWrite,2000)}
 async function afWrite(){if(!afH||!afOK||wiped)return;try{const w=await afH.createWritable();await w.write(backupJson());await w.close();S.pref.bk.auto=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}catch(e){afOK=false;updBk()}}
+const IS_FILE=location.protocol==='file:';
+// ネットが使えない学校のパソコン用：アプリ本体（この1ファイル）を保存して、ファイルを開くだけで使えるようにする
+const offLink=(cls,label)=>IS_FILE?'':`<a class="btn ${cls||''}" href="index.html" download="成績まとめ.html" data-off>${label||'オフライン版を保存'}</a>`;
+function offDlg(){dlg(`<h3>ネットにつながらないパソコンで使う</h3>
+  <p class="sub">学校のパソコンでこのサイトが開けないときは、アプリを1つのファイル（成績まとめ.html）として持っていけます。</p>
+  <ol class="offSteps">
+    <li><b>ここで保存</b>：下のボタンで「成績まとめ.html」を保存します（「ダウンロード」に入ります）。</li>
+    <li><b>学校のパソコンへ</b>：USBメモリ・マイドライブ・OneDrive・メールなどで移します。<br><small>マイドライブの場合は、ブラウザで開かずに<b>いったんパソコンにダウンロード</b>してください（ドライブの画面の中ではアプリは動きません）。パソコン用のGoogleドライブを入れているなら、そのフォルダから直接開けます。</small></li>
+    <li><b>ダブルクリックで開く</b>：ChromeかEdgeで開くと、そのまま使えます。インターネットは使いません。</li>
+  </ol>
+  <p class="sub"><b>データについて</b>：データはそのパソコンのブラウザに保存されます。サイト版や別のパソコンとは別々なので、続きをするときは「バックアップを保存」→「バックアップから戻す」で移してください。</p>
+  <div class="row" style="margin-top:14px">${offLink('pri go','成績まとめ.html を保存')}<button class="btn" id="dOk">閉じる</button></div>`,()=>{$('#dOk').onclick=closeDlg;document.querySelectorAll('#dlg [data-off]').forEach(a=>a.onclick=()=>setTimeout(()=>toast('保存しました。ファイルは「ダウンロード」にあります'),300))});}
 function dataCard(){const b=S.pref.bk,last=b.last,snaps=getSnaps();
   return`<section class="card" id="dataCard"><h2>データを守る</h2><p class="sub">データはこの端末のブラウザの中だけにあります。ブラウザのデータを消すと成績も消えるので、ときどきバックアップを保存してください。</p>
   <div class="dgrid">
@@ -1622,10 +1637,12 @@ function dataCard(){const b=S.pref.bk,last=b.last,snaps=getSnaps();
       :'<small>このブラウザでは使えません（パソコンのChrome・Edgeで使えます）。こまめに「バックアップを保存」してください。</small>'}</div>
     <div class="dbox"><b>以前の状態に戻す</b><small>この端末で、開いた日ごとの状態を5日分のこしています。</small>
       ${snaps.length?`<div class="chips">${snaps.slice().reverse().map(x=>`<button class="btn sm" data-snap="${x.t}">${fmtDate(x.t)}</button>`).join('')}</div>`:'<small>まだありません（明日から使えます）。</small>'}</div>
+    <div class="dbox"><b>ネットにつながらないパソコンで使う</b>${IS_FILE?'<small>今は<b>オフライン版（ファイル）</b>で使っています。データはこのパソコンのブラウザに保存されます。サイト版や別のパソコンとは別なので、こまめに「バックアップを保存」してください。</small>'
+      :'<small>学校のパソコンでこのサイトが開けないときは、アプリを1つのファイルにして持っていけます。開くだけで使え、インターネットは使いません。</small><div class="row"><button class="btn" id="offHow">保存のしかた</button></div>'}</div>
   </div>
   <div class="row" style="margin-top:12px"><button class="btn" id="cRen">クラス名を変える</button><button class="btn danger" id="cDel">このクラスを消す</button></div></section>`}
 function bindDataCard(c){
-  $('#bSave').onclick=doBackup;$('#bLoad').onclick=()=>pickFile(restore);
+  $('#bSave').onclick=doBackup;$('#bLoad').onclick=()=>pickFile(restore);$('#offHow')&&($('#offHow').onclick=offDlg);
   $('#bkEvery').onchange=e=>{S.pref.bk.every=+e.target.value;save();updBk();toast('保存しました')};
   $('#afPick')&&($('#afPick').onclick=afPick);$('#afRes')&&($('#afRes').onclick=afResume);$('#afStop')&&($('#afStop').onclick=afStop);
   document.querySelectorAll('[data-snap]').forEach(b=>b.onclick=()=>useSnap(+b.dataset.snap));
@@ -1689,6 +1706,7 @@ lastJ=snap();updUndo();
 if(S.classes.length&&!S.pref.bk.first)S.pref.bk.first=Date.now();
 takeSnap();afInit();try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}
 if(S.pref.lock)lockNow();else render();
+if(IS_FILE&&$('#offMark'))$('#offMark').textContent='（オフライン版）';
 if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
