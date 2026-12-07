@@ -2,7 +2,7 @@
   "name": "成績まとめ",
   "short_name": "成績まとめ",
   "description": "点数を入れるだけで、観点ごとの評価と評定を自動で計算。データは端末の中だけ。先生のための無料アプリ",
-  "id": "./",
+  "id": "/seiseki/",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
