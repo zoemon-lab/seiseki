@@ -1,0 +1,1713 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; worker-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="点数を入れるだけで、観点別のA・B・Cと評定を自動で計算。データは端末の中だけ。">
+<meta name="theme-color" content="#000000">
+<title>成績まとめ</title>
+<script>/* ファイルで開いたとき（オフライン版）は manifest を読まない */if(location.protocol!=='file:')document.write('<link rel="manifest" href="manifest.json">')</script>
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="成績まとめ">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 64 64%22%3E%3Crect width=%2264%22 height=%2264%22 rx=%2214%22 fill=%22%23000%22/%3E%3Crect x=%2214%22 y=%2236%22 width=%229%22 height=%2216%22 rx=%223%22 fill=%22%230a84ff%22/%3E%3Crect x=%2228%22 y=%2224%22 width=%229%22 height=%2228%22 rx=%223%22 fill=%22%23bf5af2%22/%3E%3Crect x=%2242%22 y=%2214%22 width=%229%22 height=%2238%22 rx=%223%22 fill=%22%23ff9f0a%22/%3E%3C/svg%3E">
+<style>
+:root{--k3:#30d158;--k4:#ff375f;--bg:#f5f5f7;--card:#fff;--ink:#1d1d1f;--sub:#6e6e73;--line:#d2d2d7;--soft:#f0f0f3;--blue:#0071e3;
+  --k0:#0a84ff;--k1:#bf5af2;--k2:#ff9f0a;--A:#248a3d;--B:#0071e3;--C:#d70015;--warn:#fff4d6;--bad:#ffe1e1;--ok:#e3f6e8}
+@media (prefers-color-scheme:dark){:root{--bg:#000;--card:#1c1c1e;--ink:#f5f5f7;--sub:#a1a1a6;--line:#3a3a3c;--soft:#2c2c2e;
+  --A:#30d158;--B:#409cff;--C:#ff6961;--warn:#3d3214;--bad:#4a1f1f;--ok:#17351f}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:20;background:rgba(14,14,16,.88);backdrop-filter:saturate(180%) blur(20px);-webkit-backdrop-filter:saturate(180%) blur(20px);color:#f5f5f7}
+.hbar{max-width:1200px;margin:0 auto;display:flex;align-items:center;gap:10px;padding:10px 16px}
+.logo{flex:none;font-weight:700;letter-spacing:.02em;white-space:nowrap;display:flex;align-items:center;gap:8px}
+.logo i{display:inline-grid;grid-template-columns:repeat(3,5px);gap:2px}
+.logo i b{width:5px;height:5px;border-radius:1.5px;background:#f5f5f7;opacity:.85}
+.logo i b:nth-child(2){background:#0a84ff;opacity:1}.logo i b:nth-child(4){background:#bf5af2;opacity:1}.logo i b:nth-child(6){background:#ff9f0a;opacity:1}
+.hbar select{margin-left:auto;flex:0 1 auto;min-width:0;max-width:260px;text-overflow:ellipsis;background:rgba(255,255,255,.12);border:0;border-radius:8px;padding:6px 10px;color:#f5f5f7}
+.hbar select option{color:#1d1d1f}
+.ibtn{border:0;background:rgba(255,255,255,.12);color:#f5f5f7;border-radius:8px;width:34px;height:32px;cursor:pointer;flex:none}
+nav{max-width:1200px;margin:0 auto;padding:0 16px 10px;display:flex;gap:6px}
+nav button{flex:1;border:0;background:rgba(255,255,255,.08);color:#d1d1d6;border-radius:999px;padding:7px 0;cursor:pointer;white-space:nowrap;font-size:14px}
+nav button.on{background:#f5f5f7;color:#1d1d1f;font-weight:600}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+.hero h1{font-size:clamp(26px,5vw,40px);line-height:1.15;margin:8px 0 6px;letter-spacing:-.01em}
+.hero p{color:var(--sub);margin:0 0 18px}
+.eyebrow{font-size:13px;font-weight:600;background:linear-gradient(90deg,#0a84ff,#bf5af2,#ff9f0a);-webkit-background-clip:text;background-clip:text;color:transparent}
+.card{background:var(--card);border-radius:18px;padding:18px;margin-bottom:16px;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.card h2{font-size:18px;margin:0 0 4px}
+.sub{color:var(--sub);font-size:13px;margin:0 0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;cursor:pointer;white-space:nowrap}
+.btn.pri{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+.btn.danger{color:var(--C)}
+.btn:disabled{opacity:.4;cursor:default}
+textarea,input[type=text],input[type=number],input[type=password]{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;width:100%}
+textarea{resize:vertical}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--blue);outline-offset:-1px}
+.list{width:100%;border-collapse:collapse}
+.list td{padding:4px 4px;border-bottom:1px solid var(--line)}
+.list input{border:0;background:transparent;padding:6px 6px;border-radius:8px}
+.list input:focus{background:var(--soft)}
+.list .num{width:64px}
+.x{border:0;background:none;color:var(--sub);cursor:pointer;font-size:16px;padding:4px 8px}
+.empty{text-align:center;padding:40px 16px;color:var(--sub)}
+/* 点数の表 */
+.gridwrap{overflow:auto;max-height:calc(100vh - 230px);border-radius:14px;border:1px solid var(--line);background:var(--card)}
+table.grid{border-collapse:separate;border-spacing:0;font-size:14px}
+.grid th,.grid td{border-bottom:1px solid var(--line);border-right:1px solid var(--line);padding:0;white-space:nowrap}
+.grid thead th{position:sticky;top:0;background:var(--card);z-index:2;padding:6px 8px;font-weight:600;text-align:center;cursor:pointer;vertical-align:bottom}
+.grid thead th .t{display:block;max-width:120px;overflow:hidden;text-overflow:ellipsis;margin:0 auto}
+.grid thead th .m{display:block;font-size:11px;color:var(--sub);font-weight:400}
+.grid thead th.k0{box-shadow:inset 0 3px var(--k0)}.grid thead th.k1{box-shadow:inset 0 3px var(--k1)}.grid thead th.k2{box-shadow:inset 0 3px var(--k2)}
+.grid .stu{position:sticky;left:0;background:var(--card);z-index:1;padding:4px 10px;text-align:left;min-width:150px;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.grid thead .stu{z-index:3;cursor:default}
+.grid .stu small{color:var(--sub);margin-right:6px;display:inline-block;min-width:22px;text-align:right}
+.grid td input{width:64px;border:0;background:transparent;text-align:center;padding:7px 4px;border-radius:0}
+.grid td input:focus{background:var(--soft)}
+.grid td.bad{background:var(--bad)}.grid td.abs input{color:var(--sub)}.grid td.zero input{color:var(--C)}
+.grid tfoot td{position:sticky;bottom:0;background:var(--soft);text-align:center;font-size:12px;color:var(--sub);padding:5px 4px}
+.grid tfoot td.stu{background:var(--soft);z-index:2}
+.tag{display:inline-block;font-size:11px;font-weight:700;border-radius:6px;padding:0 6px;color:#fff}
+.tag.k0{background:var(--k0)}.tag.k1{background:var(--k1)}.tag.k2{background:var(--k2)}
+.legend{font-size:13px;color:var(--sub);display:flex;flex-wrap:wrap;gap:4px 14px;margin:10px 2px 0}
+/* 結果 */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-bottom:16px}
+.stats .card{margin:0}
+.bars{display:flex;align-items:flex-end;gap:10px;height:120px;margin-top:8px}
+.bars div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:12px;color:var(--sub)}
+.bars i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#0a84ff,#5e5ce6);min-height:2px}
+.bars b{font-size:13px;color:var(--ink)}
+.abc{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:4px 12px;font-size:14px;margin-top:8px}
+.abc span:nth-child(4n+1){color:var(--sub);font-size:13px}
+.warnline{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.pill{border-radius:999px;padding:4px 12px;font-size:13px;background:var(--soft)}
+.pill.w{background:var(--warn)}
+.restable{width:100%;border-collapse:collapse;font-size:14px}
+.restable th{font-size:12px;color:var(--sub);font-weight:600;text-align:center;padding:6px 4px;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--card)}
+.restable td{text-align:center;padding:5px 4px;border-bottom:1px solid var(--line)}
+.restable td.n{text-align:left;white-space:nowrap}
+.restable tr.near td{background:var(--warn)}
+.restable .pc{color:var(--sub);font-size:12px;font-variant-numeric:tabular-nums}
+.result-order{margin:14px 0 10px}
+.result-order label{display:inline-flex;align-items:center;gap:6px;max-width:100%;font-size:14px}
+.result-order select{min-width:0;max-width:100%}
+.gsel{appearance:none;-webkit-appearance:none;border:1px solid transparent;background:var(--soft);border-radius:8px;padding:2px 8px;font-weight:700;cursor:pointer;text-align:center;min-width:40px}
+.gsel.A{color:var(--A)}.gsel.B{color:var(--B)}.gsel.C{color:var(--C)}
+.gsel.o{border-color:var(--ink)}
+.hyo{font-size:18px}
+.note{font-size:12px;color:var(--sub);text-align:left!important}
+.scroll{overflow:auto;max-height:calc(100vh - 160px)}
+/* ルール */
+.rgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.rgrid label,.field{display:block;font-size:13px;color:var(--sub)}
+.rgrid label input,.field input{margin-top:4px;color:var(--ink)}
+.combo{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:8px}
+.combo label{background:var(--soft);border-radius:10px;padding:6px 8px;text-align:center;font-weight:700;letter-spacing:.1em}
+.combo select{display:block;width:100%;margin-top:4px;border:0;border-radius:6px;padding:2px;background:var(--card);font-weight:700}
+.seg{display:inline-flex;background:var(--soft);border-radius:999px;padding:3px;gap:2px}
+.seg button{border:0;background:none;border-radius:999px;padding:6px 14px;cursor:pointer}
+.seg button.on{background:var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:600}
+@media (prefers-color-scheme:dark){.seg button.on{background:#636366}}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;cursor:pointer}
+.chk input{width:18px;height:18px;margin:0}
+.caprow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:var(--soft);border-radius:12px;padding:8px 10px;margin-bottom:8px;font-size:14px}
+.caprow select{border:1px solid var(--line);border-radius:8px;padding:3px 6px;background:var(--card);font-weight:700}
+.opt{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:6px 0;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:2px;background:var(--soft);border-radius:999px;padding:3px 4px 3px 12px;font-size:13px;font-weight:600}
+.chip button{border:0;background:none;cursor:pointer;color:var(--sub);padding:2px 6px;border-radius:999px;font-size:14px}
+.chip button:disabled{opacity:.25;cursor:default}
+.btn.sm{padding:4px 12px;font-size:13px}
+code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:var(--soft);border-radius:6px;padding:2px 6px;word-break:break-all}
+/* ダイアログ */
+dialog{border:0;border-radius:18px;padding:0;background:var(--card);color:var(--ink);width:min(440px,calc(100vw - 32px));box-shadow:0 20px 60px rgba(0,0,0,.3)}
+dialog::backdrop{background:rgba(0,0,0,.4)}
+.dlg{padding:20px}
+.dlg h3{margin:0 0 12px;font-size:18px}
+.dlg .field{margin-bottom:10px}
+.kmax{display:grid;grid-template-columns:1fr 90px;gap:6px 10px;align-items:center;margin-bottom:10px;font-size:14px}
+.dlg .row{justify-content:flex-end;margin-top:14px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:rgba(29,29,31,.92);color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:calc(100vw - 32px);text-align:center}
+#toast.on{opacity:1}
+footer{color:var(--sub);font-size:12px;text-align:center;padding:10px 16px 30px}
+@media (max-width:560px){nav button{font-size:13px}.hbar{gap:8px;padding:10px 12px}nav{padding:0 12px 10px}main{padding:16px 12px 60px}.card{padding:14px}.grid td input{width:54px}}
+@media print{
+  header,nav,footer,.noprint,#toast{display:none!important}
+  body{background:#fff;color:#000;font-size:11px}
+  main{padding:0;max-width:none}
+  .card{box-shadow:none;padding:0;border-radius:0}
+  .scroll,.gridwrap{max-height:none;overflow:visible;border:0}
+  .restable th{position:static}
+  .gsel{background:none;border:0;padding:0}
+  .restable tr.near td{background:#fff4d6;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+
+/* ===== Pro デザイン（せきがえプラスと共通） ===== */
+@property --a{syntax:'<angle>';inherits:false;initial-value:0deg}
+@keyframes spin{to{--a:360deg}}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+html{overflow-x:clip}
+main{padding-top:0}
+main>.card:first-child,#ruleRoot>.card:first-child{margin-top:20px}
+header{background:rgba(14,14,16,.88);border-bottom:1px solid rgba(255,255,255,.06)}
+.hbar select{background:rgba(255,255,255,.12)}
+nav button{transition:background .25s,color .25s}
+.hero{position:relative;margin:0 calc(50% - 50vw);padding:44px max(16px,calc(50vw - 584px)) 72px;color:#f5f5f7;
+  background:radial-gradient(55% 70% at 12% 0%,rgba(10,132,255,.45),transparent 70%),radial-gradient(50% 65% at 90% 10%,rgba(191,90,242,.38),transparent 70%),radial-gradient(70% 60% at 50% 125%,rgba(255,55,95,.22),transparent 70%),#000}
+#view[data-tab=roster] .hero{background:radial-gradient(55% 70% at 12% 0%,rgba(10,132,255,.5),transparent 70%),radial-gradient(50% 65% at 90% 10%,rgba(48,209,88,.28),transparent 70%),radial-gradient(70% 60% at 50% 125%,rgba(0,180,216,.25),transparent 70%),#000}
+#view[data-tab=grid] .hero{background:radial-gradient(55% 70% at 12% 0%,rgba(94,92,230,.5),transparent 70%),radial-gradient(50% 65% at 90% 10%,rgba(191,90,242,.4),transparent 70%),radial-gradient(70% 60% at 50% 125%,rgba(255,55,95,.25),transparent 70%),#000}
+#view[data-tab=result] .hero{background:radial-gradient(55% 70% at 12% 0%,rgba(255,159,10,.4),transparent 70%),radial-gradient(50% 65% at 90% 10%,rgba(255,55,95,.36),transparent 70%),radial-gradient(70% 60% at 50% 125%,rgba(191,90,242,.3),transparent 70%),#000}
+#view[data-tab=rule] .hero{background:radial-gradient(55% 70% at 12% 0%,rgba(100,210,255,.3),transparent 70%),radial-gradient(50% 65% at 90% 10%,rgba(142,142,147,.3),transparent 70%),#000}
+.hero h1{margin:6px 0 8px;font-size:clamp(30px,6.4vw,60px);line-height:1.07;font-weight:700;letter-spacing:-.02em;background:linear-gradient(180deg,#fff 30%,#a9a9b2);-webkit-background-clip:text;background-clip:text;color:transparent;padding-bottom:.06em}
+.hero.big{padding-top:clamp(56px,10vw,110px);padding-bottom:96px;text-align:center}
+.hero.big h1{font-size:clamp(34px,8vw,76px)}
+.hero p{color:#a1a1a6;max-width:720px;margin:0 0 16px;font-size:clamp(15px,1.8vw,19px)}
+.hero.big p{margin:0 auto 26px}
+.eyebrow{display:inline-block;font-size:clamp(14px,1.6vw,17px);font-weight:600;background:linear-gradient(90deg,#64d2ff,#bf5af2 55%,#ff6482);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero .btn:not(.pri){background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14);color:#f5f5f7;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.hero .btn:not(.pri):hover{background:rgba(255,255,255,.18)}
+.hero .pill{background:rgba(255,255,255,.1);color:#f5f5f7;border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.hero .pill.w{background:rgba(255,214,10,.16);color:#ffd60a;border-color:rgba(255,214,10,.25)}
+.hero .warnline{margin:4px 0 0}
+.hero+*{position:relative;margin-top:-40px}
+.heroCta{display:flex;gap:10px;max-width:560px;margin:0 auto;padding:6px;border-radius:999px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.heroCta input{flex:1;min-width:0;border:0;background:transparent;color:#f5f5f7;padding:10px 16px;border-radius:999px}
+.heroCta input::placeholder{color:#8e8e93}
+.heroCta input:focus{outline:none}
+.heroSub{justify-content:center;margin-top:16px}
+.btn.go{position:relative;border:2px solid transparent;padding:10px 24px;font-weight:600;color:#fff;
+  background:linear-gradient(#0071e3,#0071e3) padding-box,conic-gradient(from var(--a),#64d2ff,#bf5af2,#ff375f,#ff9f0a,#30d158,#64d2ff) border-box;animation:spin 5s linear infinite;isolation:isolate}
+.btn.go:hover{background:linear-gradient(#0077ed,#0077ed) padding-box,conic-gradient(from var(--a),#64d2ff,#bf5af2,#ff375f,#ff9f0a,#30d158,#64d2ff) border-box}
+.btn.go:after{content:"";position:absolute;inset:-3px;border-radius:inherit;z-index:-1;background:conic-gradient(from var(--a),#64d2ff,#bf5af2,#ff375f,#ff9f0a,#30d158,#64d2ff);filter:blur(14px);opacity:.55;pointer-events:none}
+.btn{transition:transform .15s,background .2s}
+.btn:active{transform:scale(.97)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px;position:relative;margin-top:-48px}
+.tile{background:var(--card);border-radius:22px;padding:22px;box-shadow:0 10px 40px rgba(0,0,0,.08)}
+.tile i{display:grid;place-items:center;width:48px;height:48px;border-radius:24%;color:#fff;background:linear-gradient(145deg,var(--g1),var(--g2));box-shadow:0 6px 16px rgba(0,0,0,.15),inset 0 1px 0 rgba(255,255,255,.35)}
+.tile svg{width:26px;height:26px}
+.tile h3{margin:14px 0 4px;font-size:18px}
+.tile p{margin:0;color:var(--sub);font-size:14px}
+.card{border-radius:22px;box-shadow:0 10px 40px rgba(0,0,0,.07)}
+.stats .card{box-shadow:0 10px 40px rgba(0,0,0,.1)}
+.bignum{font-size:44px;font-weight:700;letter-spacing:-.02em;margin:2px 0 0;line-height:1.1;background:linear-gradient(90deg,#0a84ff,#bf5af2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.bignum small{font-size:14px;font-weight:600;margin-left:6px;-webkit-text-fill-color:var(--sub);color:var(--sub)}
+.bars i{background:linear-gradient(180deg,#bf5af2,#0a84ff);box-shadow:0 6px 18px rgba(10,132,255,.35)}
+.gridwrap{border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.1);border-color:transparent}
+@media (prefers-color-scheme:dark){
+  .card,.tile,.gridwrap{border:1px solid rgba(255,255,255,.08);box-shadow:none}
+}
+@supports (animation-timeline:view()){
+  .card,.tile{animation:rise linear both;animation-timeline:view();animation-range:entry 0% entry 24%}
+}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+@media (max-width:560px){.hero{padding-top:28px;padding-bottom:64px}.hero.big{padding-top:44px}.heroCta{flex-direction:column;border-radius:20px}.heroCta .btn{width:100%}}
+@media print{
+  .hero{background:none!important;color:#000;margin:0 0 8px;padding:0;border:0}
+  .hero h1{background:none;color:#000;-webkit-text-fill-color:#000;font-size:18pt}
+  .hero p,.hero .row,.hero .eyebrow,.hero .warnline,.tiles{display:none!important}
+  .hero+*{margin-top:0}
+  .bignum{background:none;color:#000;-webkit-text-fill-color:#000}
+  .btn.go{animation:none}
+}
+
+/* ===== v2 ===== */
+.ibtn:disabled{opacity:.3;cursor:default}
+.ibtn svg{width:16px;height:16px;vertical-align:-3px}
+.hero .seg{background:rgba(255,255,255,.1);max-width:100%;overflow-x:auto;margin-top:6px;border:1px solid rgba(255,255,255,.1)}
+.hero .seg button{color:#d1d1d6;white-space:nowrap}
+.hero .seg button.on{background:#f5f5f7;color:#1d1d1f}
+.dlg .seg button.on{background:var(--card)}
+.dsel{border:1px solid var(--line);border-radius:10px;padding:7px 8px;background:var(--card)}
+.grid thead th.re{background:var(--soft)}
+.grid td.re{background:var(--soft)}
+.tag.re{background:#8e8e93}
+.xcols{display:grid;gap:6px;max-height:240px;overflow:auto;margin-bottom:8px}
+.xc{display:grid;grid-template-columns:1fr 128px 76px;gap:6px;align-items:center;font-size:14px}
+.xc span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xc select{border:1px solid var(--line);border-radius:8px;padding:6px 4px;background:var(--card);min-width:0;width:100%}
+.xc input{padding:6px 8px}
+.xinfo{font-size:14px;margin-top:8px}.xinfo p{margin:4px 0}.xinfo .chk{margin:6px 0;font-size:13px}
+.cmrow{display:grid;grid-template-columns:220px 1fr;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.cmrow textarea{font-size:14px}
+.ev{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;align-items:center}
+.g{font-size:12px;font-weight:700;border-radius:6px;padding:0 6px;background:var(--soft)}
+.g.A{color:var(--A)}.g.B{color:var(--B)}.g.C{color:var(--C)}
+.cnt{display:block;text-align:right;font-size:12px;color:var(--sub)}
+.bk{font-size:15px;margin:16px 0 6px}
+.bank label{font-size:13px;color:var(--sub)}
+.bank textarea{margin-top:4px;font-size:13px;color:var(--ink)}
+.mrow{display:grid;grid-template-columns:220px 1fr;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.mchips{display:flex;flex-wrap:wrap;gap:6px}
+.mchip{border-radius:999px;padding:1px 10px;font-size:13px;background:var(--soft)}
+.mchip.u{background:var(--bad)}.mchip.b{background:var(--warn)}
+.restable tr.flag td{background:var(--warn)}
+.restable td.l{text-align:left}
+.up{color:var(--A);font-weight:700}.down{color:var(--C);font-weight:700}
+.lt{font-weight:700;letter-spacing:.08em}.lt .chg{text-decoration:underline;text-decoration-thickness:2px}
+.hist{display:flex;align-items:flex-end;gap:6px;height:130px;margin-top:8px}
+.hist div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--sub)}
+.hist i{display:block;width:100%;border-radius:5px 5px 2px 2px;background:linear-gradient(180deg,#ff9f0a,#ff375f);min-height:2px}
+.hist b{font-size:12px;color:var(--ink)}
+.slip{background:var(--card);border-radius:22px;padding:24px;margin-bottom:16px;box-shadow:0 10px 40px rgba(0,0,0,.07)}
+.slip .sh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;border-bottom:2px solid var(--ink);padding-bottom:8px;margin-bottom:14px;flex-wrap:wrap}
+.slip .stt{font-size:20px;font-weight:700}.slip .scl{color:var(--sub);font-size:13px}.slip .snm{font-size:18px;font-weight:700}
+.slip h4{margin:14px 0 4px;font-size:14px}
+.kbar{display:grid;grid-template-columns:minmax(0,190px) 1fr 56px 30px;gap:10px;align-items:center;margin:6px 0;font-size:14px}
+.kbar>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kbar .tr{position:relative;height:12px;background:var(--soft);border-radius:6px}
+.kbar .tr i{position:absolute;left:0;top:0;bottom:0;border-radius:6px;background:linear-gradient(90deg,#0a84ff,#bf5af2)}
+.kbar .tr u{position:absolute;top:-4px;bottom:-4px;width:2px;margin-left:-1px;background:var(--ink);opacity:.55}
+.kbar b{font-size:16px;text-align:center}
+.kbar b.A{color:var(--A)}.kbar b.B{color:var(--B)}.kbar b.C{color:var(--C)}
+.slip table{width:100%;border-collapse:collapse;font-size:13px;margin-top:6px}
+.slip th,.slip td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:center}
+.slip th{color:var(--sub);font-weight:600;font-size:12px}
+.slip td:first-child,.slip th:first-child{text-align:left}
+.hbox{display:inline-flex;align-items:center;gap:10px;border:2px solid var(--ink);border-radius:12px;padding:4px 16px;font-weight:700;margin-top:14px}
+.hbox b{font-size:26px}
+.cmbox{margin-top:14px;border:1px solid var(--line);border-radius:12px;padding:10px 12px;white-space:pre-wrap;font-size:14px}
+.cmbox small{display:block;color:var(--sub);font-size:12px;margin-bottom:2px}
+.sfoot{margin-top:12px;font-size:12px;color:var(--sub);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#lockScr{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:16px;color:#f5f5f7;
+  background:radial-gradient(55% 70% at 12% 0%,rgba(10,132,255,.45),transparent 70%),radial-gradient(50% 65% at 90% 10%,rgba(191,90,242,.38),transparent 70%),#000}
+.lockbox{width:min(340px,100%);text-align:center}
+.lockbox .logo{justify-content:center;font-size:18px}
+.lockbox h2{font-size:30px;margin:18px 0 4px;background:linear-gradient(180deg,#fff 30%,#a9a9b2);-webkit-background-clip:text;background-clip:text;color:transparent}
+.lockbox p{color:#a1a1a6;margin:0}
+.lockbox input{font-size:26px;letter-spacing:.35em;text-align:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;margin:18px 0 8px;border-radius:14px}
+.lockbox .btn.go{width:100%;margin-top:8px}
+#lkMsg{min-height:1.6em;color:#ff6961}
+.linkb{border:0;background:none;color:#8e8e93;text-decoration:underline;cursor:pointer;margin-top:18px;font-size:13px}
+@media (prefers-color-scheme:dark){.slip{border:1px solid rgba(255,255,255,.08);box-shadow:none}}
+@media (max-width:560px){.cmrow,.mrow{grid-template-columns:1fr;gap:6px}.kbar{grid-template-columns:84px 1fr 46px 22px;gap:6px;font-size:13px}.xc{grid-template-columns:1fr 76px;gap:2px 6px;padding-bottom:4px;border-bottom:1px solid var(--line)}.xc span{grid-column:1/-1;font-size:13px;color:var(--sub)}.slip{padding:16px}.ibtn{width:30px}.hero .seg button{padding:6px 9px;font-size:13px}}
+@media print{
+  .slip{box-shadow:none;border:0;border-radius:0;padding:0;margin:0;break-after:page;color:#000}
+  .slip:last-child{break-after:auto}
+  .slip.skip{display:none!important}
+  .kbar{grid-template-columns:250px 1fr 56px 30px}
+  .kbar .tr,.kbar .tr i,.mchip{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  #lockScr{display:none!important}
+  .cmrow textarea{border:0;resize:none}
+}
+
+/* ===== v3 ===== */
+.tag.k3{background:var(--k3)}.tag.k4{background:var(--k4)}
+.grid thead th.k3{box-shadow:inset 0 3px var(--k3)}.grid thead th.k4{box-shadow:inset 0 3px var(--k4)}
+.steps{display:flex;align-items:center;margin:14px 0 6px;max-width:600px}
+.steps button{display:flex;align-items:center;gap:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#d1d1d6;border-radius:999px;padding:5px 14px 5px 5px;cursor:pointer;min-width:0;flex:0 1 auto;text-align:left;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.steps button b{display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.16);font-size:13px;flex:none}
+.steps button span{display:flex;flex-direction:column;line-height:1.25;font-size:13px;font-weight:600;white-space:nowrap;min-width:0}
+.steps button small{font-size:11px;font-weight:400;color:#a1a1a6;overflow:hidden;text-overflow:ellipsis}
+.steps button.on{background:#f5f5f7;color:#1d1d1f;border-color:#f5f5f7}.steps button.on small{color:#6e6e73}
+.steps button.done b{background:#30d158;color:#04260f}
+.steps i{flex:1 1 14px;min-width:6px;max-width:44px;height:2px;background:rgba(255,255,255,.2)}
+.howto{position:absolute;top:18px;right:max(16px,calc(50vw - 584px));display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#f5f5f7;border-radius:999px;padding:6px 14px 6px 6px;font-size:13px;cursor:pointer;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.howto span{display:grid;place-items:center;width:22px;height:22px;border-radius:50%;background:#f5f5f7;color:#1d1d1f;font-weight:700;font-size:12px}
+.howto:hover{background:rgba(255,255,255,.18)}
+.howto.new{border-color:transparent;background:linear-gradient(#1c1c1e,#1c1c1e) padding-box,conic-gradient(from var(--a),#64d2ff,#bf5af2,#ff375f,#ff9f0a,#30d158,#64d2ff) border-box;border:2px solid transparent;animation:spin 5s linear infinite}
+.numbox{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}
+.numbox input{width:90px!important}
+.plist{display:grid;gap:6px;max-height:min(46vh,330px);overflow:auto;padding:2px}
+.pitem{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--line);border-radius:12px;padding:8px 10px;cursor:pointer}
+.pitem:has(input:checked){border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset}
+.pitem input{margin-top:4px;flex:none}
+.pitem span{display:flex;flex-direction:column;font-size:14px}.pitem small{color:var(--sub);font-size:12px}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px}
+.pcard{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:10px 12px;cursor:pointer}
+.pcard b{font-size:15px}.pcard small{color:var(--sub);font-size:12px;line-height:1.45}
+.pcard:hover{border-color:var(--blue)}
+.pcard.on{border-color:var(--blue);box-shadow:0 0 0 1px var(--blue) inset;background:color-mix(in srgb,var(--blue) 8%,var(--card))}
+.kanrow{display:grid;grid-template-columns:auto 52px 1fr auto;gap:8px;align-items:center;margin-bottom:8px}
+.kanrow .tag{min-width:28px;text-align:center}
+.ksin{text-align:center;padding:8px 4px!important}
+.hgrid{display:grid;gap:8px}
+.hbtn{display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--soft);border-radius:14px;padding:12px 14px;cursor:pointer}
+.hbtn b{font-size:15px}.hbtn small{color:var(--sub);font-size:12px}
+.hbtn:hover{border-color:var(--blue)}.hbtn:disabled{opacity:.45;cursor:default}
+.faq{max-height:min(34vh,260px);overflow:auto;border:1px solid var(--line);border-radius:12px;padding:2px 12px}
+.faq details{border-bottom:1px solid var(--line);padding:8px 0}.faq details:last-child{border-bottom:0}
+.faq summary{cursor:pointer;font-size:14px;font-weight:600}
+.faq p{margin:6px 0 2px;font-size:13px;color:var(--sub);line-height:1.6}
+#tour{position:fixed;inset:0;z-index:90}
+#tour::before{content:"";position:fixed;inset:0}
+#tHole{position:fixed;border-radius:8px;outline:2px solid rgba(255,255,255,.95);box-shadow:0 0 0 6px rgba(10,132,255,.35);transition:left .3s,top .3s,width .3s,height .3s;pointer-events:none}
+.tdim{position:fixed;background:rgba(0,0,0,.6);transition:left .3s,top .3s,width .3s,height .3s;pointer-events:none}
+#tBox{position:fixed;width:min(360px,calc(100vw - 24px));background:var(--card);color:var(--ink);border-radius:18px;padding:16px 18px 14px;box-shadow:0 20px 60px rgba(0,0,0,.4);transition:left .3s,top .3s}
+#tStep{font-size:12px;font-weight:700;background:linear-gradient(90deg,#0a84ff,#bf5af2);-webkit-background-clip:text;background-clip:text;color:transparent}
+#tBox h3{margin:4px 0 6px;font-size:17px}
+#tBox p{margin:0 0 14px;font-size:14px;color:var(--sub);line-height:1.7}
+.trow{display:flex;gap:8px;align-items:center}
+#tour .linkb{margin:0;color:var(--sub);font-size:13px}
+body.touring{overflow-anchor:none}
+@media (max-width:560px){.steps button{padding:4px 10px 4px 4px;gap:6px}.steps button b{width:22px;height:22px;font-size:12px}.steps button span{font-size:12px}
+  .howto{position:static;margin-top:12px}.kanrow{grid-template-columns:auto 44px 1fr auto;gap:6px}}
+@media print{#tour,.howto,.steps{display:none!important}}
+
+/* ===== v4 ===== */
+.grid td.lvA input{color:var(--A);font-weight:700}.grid td.lvB input{color:var(--B);font-weight:700}.grid td.lvC input{color:var(--C);font-weight:700}
+.rbtn{width:1%;white-space:nowrap;text-align:right}
+.rbtn .btn{padding:3px 10px;margin-right:2px;color:var(--sub)}
+.fillrow{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);justify-content:flex-start!important}
+.fillrow input{width:110px!important}
+.xsub{font-style:normal;font-size:11px;font-weight:700;color:#fff;background:#8e8e93;border-radius:5px;padding:0 5px;margin-left:6px}
+.xsub2{font-size:13px;color:var(--sub);text-align:center}
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.dbox{display:flex;flex-direction:column;gap:8px;background:var(--soft);border-radius:14px;padding:12px 14px}
+.dbox>b{font-size:15px}.dbox>small{color:var(--sub);font-size:12px;line-height:1.5}
+.dbox .opt{padding:0}
+.offSteps{margin:10px 0;padding-left:22px;display:grid;gap:10px;line-height:1.6}.offSteps small{color:var(--sub)}
+#bkBar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:12px;width:min(640px,calc(100vw - 24px));
+  background:rgba(29,29,31,.94);color:#f5f5f7;border-radius:16px;padding:10px 12px 10px 16px;font-size:14px;box-shadow:0 10px 40px rgba(0,0,0,.3);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+#bkBar #bkMsg{flex:1;line-height:1.5}
+#bkBar .btn:not(.pri){background:rgba(255,255,255,.12);border-color:transparent;color:#f5f5f7}
+@media (max-width:560px){#bkBar{flex-direction:column;align-items:stretch;gap:8px}#bkBar .row{justify-content:flex-end}.rbtn .btn{padding:3px 8px}}
+@media print{#bkBar{display:none!important}}
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <div class="logo"><i><b></b><b></b><b></b><b></b><b></b><b></b></i>成績まとめ</div>
+    <select id="clsSel" aria-label="クラスを切り替える"></select>
+    <button class="ibtn" id="undo" aria-label="元に戻す" title="元に戻す（⌘Z / Ctrl+Z）" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="ibtn" id="redo" aria-label="やり直す" title="やり直す（⌘⇧Z / Ctrl+Shift+Z）" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+    <button class="ibtn" id="lockBtn" aria-label="ロックする" title="今すぐロック" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></button>
+    <button class="ibtn" id="helpBtn" aria-label="使い方・ヘルプ" title="使い方・ヘルプ">？</button>
+    <button class="ibtn" id="addCls" aria-label="クラスを追加" title="クラスを追加">＋</button>
+  </div>
+  <nav id="tabs">
+    <button data-tab="roster">名簿</button>
+    <button data-tab="grid">点数</button>
+    <button data-tab="result">結果</button>
+    <button data-tab="comment" hidden>所見</button>
+    <button data-tab="docs" hidden>資料</button>
+    <button data-tab="rule">ルール</button>
+  </nav>
+</header>
+<main id="view"></main>
+<footer>成績まとめ v4.1<span id="offMark"></span> ・ 入れたデータはこの端末の中だけに保存され、外には送られません。</footer>
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div id="toast" role="status"></div>
+<div id="bkBar" hidden role="status"><span id="bkMsg"></span><span class="row" style="flex:none"><button class="btn sm pri" id="bkNow">今すぐ保存</button><button class="btn sm" id="bkLater">あとで</button></span></div>
+<input type="file" id="fileIn" accept=".json,application/json" hidden>
+<input type="file" id="fileX" accept=".xlsx,.csv,.txt,.json" hidden>
+<div id="tour" hidden><i class="tdim"></i><i class="tdim"></i><i class="tdim"></i><i class="tdim"></i><div id="tHole"></div><div id="tBox" role="dialog" aria-label="使い方の案内"><div id="tStep"></div><h3 id="tTitle"></h3><p id="tBody"></p>
+  <div class="trow"><button class="linkb" id="tSkip">案内をとじる</button><span style="flex:1"></span><button class="btn" id="tBack">戻る</button><button class="btn pri" id="tNext">次へ</button></div></div></div>
+<div id="lockScr" hidden><div class="lockbox"><div class="logo"><i><b></b><b></b><b></b><b></b><b></b><b></b></i>成績まとめ</div>
+  <h2>ロック中</h2><p>暗証番号を入れてください</p>
+  <input type="password" id="lkPin" inputmode="numeric" maxlength="8" autocomplete="off" aria-label="暗証番号">
+  <div id="lkMsg" role="alert"></div><button class="btn pri go" id="lkGo">開く</button>
+  <button class="linkb" id="lkForgot">暗証番号を忘れたとき</button></div></div>
+<noscript><p style="padding:20px">このアプリを使うには JavaScript を有効にしてください。</p></noscript>
+<script>
+'use strict';
+const KEY='seisekimatome.v1';
+let KAN_SHORT=['知','思','主'];
+const LVK=['A','B','C'],GV={A:3,B:2,C:1};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9)+Date.now().toString(36).slice(-4);
+const r1=v=>v==null?'—':(Math.round(v*10)/10).toFixed(1);
+const KI=r=>r.kan.map((_,i)=>i);
+const lvl=(r,g)=>g?(r.lv[LVK.indexOf(g)]??g):'';
+const lvTxt=r=>r.lv.join('・');
+
+/* ---------- 評価のルール ---------- */
+function combosOf(K){const out=[];const rec=(s,st)=>{if(s.length===K){out.push(s);return}for(let i=st;i<3;i++)rec(s+LVK[i],i)};rec('',0);return out}
+function hopts(hs){const a=[];for(let h=hs;h>=1;h--)a.push(String(h));for(let h=hs;h>=2;h--)a.push(h+'/'+(h-1));return a}
+const hLabel=v=>String(v).replace('/','か');
+const JHS_COMBO={AAA:5,AAB:4,AAC:3,ABB:4,ABC:3,ACC:2,BBB:3,BBC:3,BCC:2,CCC:1};
+function defCombo(K,hs){const o={};for(const k of combosOf(K)){const avg=[...k].reduce((a,g)=>a+GV[g],0)/K;
+  o[k]=String(K===3&&hs===5?JHS_COMBO[k]:Math.max(1,Math.min(hs,Math.round(1+(avg-1)/2*(hs-1)))))}return o}
+function defPct(hs){return({5:[90,75,50,30],3:[80,50],10:[95,90,80,70,60,50,40,30,20]})[hs]||[]}
+const DEF_KAN=['知識・技能','思考・判断・表現','主体的に学習に取り組む態度'];
+function normRule(r){r=r&&typeof r==='object'?r:{};
+  let kan=Array.isArray(r.kan)?r.kan.map(x=>String(x??'').trim().slice(0,30)).filter(Boolean).slice(0,5):[];if(!kan.length)kan=[...DEF_KAN];const K=kan.length;
+  const ks=kan.map((n,i)=>{const v=Array.isArray(r.ks)?String(r.ks[i]??'').trim():'';return(v||[...n][0]||'?').slice(0,2)});
+  const lv=LVK.map((g,i)=>{const v=Array.isArray(r.lv)?String(r.lv[i]??'').trim():'';return(v||g).slice(0,3)});
+  const arrN=(a,def)=>{if(!Array.isArray(a))a=[a];return kan.map((_,i)=>{const x=parseFloat(a[i]??a[0]);return Number.isFinite(x)?x:def})};
+  const hs=r.hs!=null&&r.hs!==''&&[0,3,5,10].includes(+r.hs)?+r.hs:5,useLv=r.useLv!==false;
+  const method=useLv&&r.method!=='pct'?'combo':'pct';
+  const HO=hopts(hs),dc=defCombo(K,hs),combo={};for(const k of combosOf(K)){const v=String(r.combo?.[k]??'');combo[k]=HO.includes(v)?v:dc[k]}
+  const dp=defPct(hs),pct=Array.isArray(r.pct)&&r.pct.length===dp.length?r.pct.map((x,i)=>Number.isFinite(parseFloat(x))?parseFloat(x):dp[i]):dp;
+  const caps=Array.isArray(r.caps)?r.caps.filter(x=>x&&LVK.includes(x.g)&&+x.n>=1&&+x.n<=K&&['max','min'].includes(x.op)&&+x.h>=1&&+x.h<=hs).map(x=>({g:x.g,n:+x.n,op:x.op,h:+x.h})):[];
+  const okExp=k=>k==='num'||k==='name'||k==='p'||(k==='h'&&hs>0)||(/^[kp]\d$/.test(k)&&+k[1]<K&&(k[0]==='p'||useLv));
+  let exp=Array.isArray(r.exp)?[...new Set(r.exp.filter(okExp))]:[];if(!exp.length)exp=['num','name',...kan.map((_,i)=>(useLv?'k':'p')+i),hs?'h':'p'];
+  return{kan,ks,lv,useLv,a:arrN(r.a,80),b:arrN(r.b,50),perKan:!!r.perKan&&K>1,border:Number.isFinite(parseFloat(r.border))?parseFloat(r.border):3,hs,method,combo,pct,
+    kw:arrN(r.kw,1).map(x=>Math.max(0,x)),absent:r.absent==='zero'?'zero':'skip',blank:r.blank==='zero'?'zero':'skip',caps,exp,
+    abcAs:r.abcAs==='num'?'num':'letter',expHead:!!r.expHead,abcPt:[100,65,30].map((x,i)=>{const v=parseFloat(Array.isArray(r.abcPt)?r.abcPt[i]:NaN);return Number.isFinite(v)?Math.min(100,Math.max(0,v)):x}),preset:typeof r.preset==='string'?r.preset:'custom'}}
+function defaultRule(){return normRule({preset:'jhs'})}
+const PRESETS=[
+  {id:'jhs',t:'中学校',d:'3観点・A/B/C・評定5段階（組み合わせで決める）',r:{}},
+  {id:'hs',t:'高等学校',d:'3観点・A/B/C・評定5段階（総合の得点率で決める）',r:{method:'pct'}},
+  {id:'es',t:'小学校（3〜6年）',d:'3観点・A/B/C・評定3段階',r:{hs:3}},
+  {id:'es12',t:'小学校（1・2年）',d:'3観点・A/B/C・評定は出さない',r:{hs:0}},
+  {id:'tsuchi',t:'通知表（◎○△）',d:'3観点・◎/○/△で表す・評定は出さない',r:{hs:0,lv:['◎','○','△']}},
+  {id:'pts',t:'点数だけ',d:'観点に分けず、合計を100点に換算・評定5段階',r:{kan:['得点'],ks:['点'],useLv:false,method:'pct',hs:5}}];
+function presetRule(id){const p=PRESETS.find(x=>x.id===id)||PRESETS[0];return normRule({...p.r,preset:p.id})}
+function expKeys(r){return['num','name',...KI(r).flatMap(i=>r.useLv?['k'+i,'p'+i]:['p'+i]),'p',...(r.hs?['h']:[])]}
+function expHeadLabel(r,k){return k==='num'?'番号':k==='name'?'名前':k==='p'?'総合（%）':k==='h'?'評定':k[0]==='k'?(r.kan[+k[1]]??''):(r.kan[+k[1]]??'')+'（%）'}
+
+function newClass(name,base){return{id:uid(),name:name||'新しいクラス',students:[],items:[],sc:{},ovr:{},rt:{},cm:{},
+  rule:normRule(JSON.parse(JSON.stringify(base?base.rule:defaultRule())))}}
+function valid(d){const id=v=>typeof v==='string'&&/^[\w-]+$/.test(v);
+  return d&&typeof d==='object'&&Array.isArray(d.classes)&&d.classes.every(c=>c&&id(c.id)&&Array.isArray(c.students)&&c.students.every(s=>s&&id(s.id))
+    &&Array.isArray(c.items)&&c.items.every(i=>i&&id(i.id)&&Number.isInteger(i.k)&&i.k>=0&&i.k<5&&i.max>0)&&c.sc&&typeof c.sc==='object'&&c.rule&&typeof c.rule==='object')}
+const DEF_BANK=[
+ [['学習した内容を確実に身につけ、正確に問題を解くことができました。','基礎的な知識や技能がしっかり身についており、計算や作図を正確に行うことができました。'],
+  ['基礎的な知識や技能を身につけています。練習を重ねることで、さらに確かな力になります。','学習した内容をおおむね理解しています。苦手なところを復習すると、さらに力が伸びます。'],
+  ['基礎的な内容の定着に課題があります。授業の復習を続けて、少しずつ力をつけていきましょう。','練習問題に繰り返し取り組んで、基礎的な力を身につけていきましょう。']],
+ [['学んだことを使って筋道を立てて考え、自分の考えをわかりやすく説明することができました。','解き方を工夫して考え、根拠をもとに説明することができました。'],
+  ['学んだことを使って考えようとしています。考えた過程を言葉や式で表す練習をすると、さらに力が伸びます。','自分なりに考えて問題に取り組んでいます。理由を書き添えることを意識していきましょう。'],
+  ['考えたことを表すことに課題があります。友だちの考えも参考にしながら、少しずつ取り組んでいきましょう。','まず図や表にかいて考えることから始めて、自分の考えを表していきましょう。']],
+ [['学習に粘り強く取り組み、振り返りを生かして学び方を工夫する姿が見られました。','わからないことをそのままにせず、進んで質問したり調べたりして学習を深めました。'],
+  ['学習に前向きに取り組んでいます。振り返りを次の学習に生かしていきましょう。','課題に落ち着いて取り組んでいます。わからないところを進んで質問すると、さらに学びが深まります。'],
+  ['課題に最後まで取り組むことを目標に、自分のペースで学習を進めていきましょう。','提出物を期限までに出すことを心がけ、学習の習慣を身につけていきましょう。']]];
+const SEEN_KEYS=['roster','grid','terms','result','comment','docs','rule'];
+function normPref(p){p=p&&typeof p==='object'?p:{};const arr=a=>Array.isArray(a)?a.filter(x=>typeof x==='string').slice(0,40):null;
+  const bank=Object.create(null);
+  if(Array.isArray(p.bank))DEF_KAN.forEach((n,i)=>{bank[n]=[0,1,2].map(g=>arr(p.bank[i]?.[g])??[...DEF_BANK[i][g]])});
+  else if(p.bank&&typeof p.bank==='object')Object.keys(p.bank).slice(0,40).forEach(n=>{const b=p.bank[n];if(Array.isArray(b))bank[n]=[0,1,2].map(g=>arr(b[g])??[])});
+  DEF_KAN.forEach((n,i)=>{if(!bank[n])bank[n]=DEF_BANK[i].map(a=>[...a])});
+  const pick=(def,o)=>{const r={...def};if(o&&typeof o==='object')for(const k in def)if(typeof o[k]===typeof def[k])r[k]=o[k];return r};
+  const slip=pick({title:'成績のお知らせ',items:true,avg:true,abc:true,h:false,cm:true,msg:''},p.slip);
+  const miss=pick({u:true,k:true,b:false,by:'stu'},p.miss);
+  const chg=pick({h:2,kan:2,only:false},p.chg),bk=pick({last:0,auto:0,first:0,every:7},p.bk);
+  const L=p.lock,lock=L&&typeof L.hash==='string'&&typeof L.salt==='string'?{hash:L.hash,salt:L.salt,idle:[0,5,10,30].includes(+L.idle)?+L.idle:10}:null;
+  const seen={};if(p.seen&&typeof p.seen==='object')SEEN_KEYS.forEach(k=>{if(p.seen[k]===true)seen[k]=true});
+  const resultSort=pick({key:'roster',dir:'desc'},p.resultSort);
+  return{bank,slip,miss,chg,bk,lock,resultSort,mode:p.mode==='full'||p.mode==='easy'?p.mode:null,tour:p.tour===true,seen}}
+const bankOf=name=>S.pref.bank[name]??=[[],[],[]];
+function normClass(c){c.ovr??={};c.rt??={};c.cm??={};c.rule=normRule(c.rule);const K=c.rule.kan.length;
+  c.students.forEach(s=>{if(s.out!==true)delete s.out});
+  c.items.forEach(it=>{it.k=Math.min(K-1,Math.max(0,it.k|0));if(it.t==='abc'||it.t==='ox'){it.max=it.t==='abc'?3:1;delete it.rt}else delete it.t;if(it.rt&&typeof it.rt==='object')it.rt={how:['max','avg','re'].includes(it.rt.how)?it.rt.how:'max',cap:Math.min(100,Math.max(1,+it.rt.cap||100))};else delete it.rt});
+  if(c.kind==='year'){c.src=Array.isArray(c.src)?c.src.filter(x=>x&&typeof x.id==='string').map(x=>({id:x.id,w:+x.w>0?+x.w:1})):[];c.excl=Array.isArray(c.excl)?c.excl.filter(x=>typeof x==='string'):[]}else delete c.kind;
+  if(typeof c.cmp!=='string')delete c.cmp;return c}
+function load(){try{const d=JSON.parse(localStorage.getItem(KEY));if(valid(d))return d}catch(e){}return{v:1,cur:null,tab:'roster',classes:[]}}
+let S=load();
+S.classes.forEach(normClass);S.pref=normPref(S.pref);if(!S.pref.mode)S.pref.mode=S.classes.length?'full':'easy';
+let saveT=0,wiped=false,hist=[],fut=[],lastJ=null;
+const snap=()=>JSON.stringify(S.classes);
+function save(){clearTimeout(saveT);saveT=setTimeout(saveNow,250)}
+function persist(){if(wiped)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast('保存できませんでした。容量がいっぱいかもしれません')}afQueue()}
+function saveNow(){clearTimeout(saveT);if(wiped)return;const j=snap();if(lastJ!=null&&j!==lastJ){hist.push(lastJ);if(hist.length>60)hist.shift();fut=[]}lastJ=j;persist();updUndo()}
+function updUndo(){$('#undo').disabled=!hist.length;$('#redo').hidden=!fut.length}
+function undoRedo(back){if(locked)return;saveNow();const from=back?hist:fut,to=back?fut:hist;
+  if(!from.length){toast(back?'戻せる操作はありません':'やり直せる操作はありません');return}
+  to.push(lastJ);lastJ=from.pop();S.classes=JSON.parse(lastJ);S.classes.forEach(normClass);if(!cur())S.cur=S.classes[0]?.id||null;
+  persist();updUndo();closeDlg();const y=scrollY;render();scrollTo(0,y);toast(back?'1つ前に戻しました':'やり直しました')}
+addEventListener('pagehide',saveNow);
+const cur=()=>S.classes.find(c=>c.id===S.cur);
+// 転出した生徒（out）は、計算・一覧・書き出しに入れない
+const sorted=c=>c.students.filter(s=>!s.out).sort((a,b)=>(a.num??999)-(b.num??999));
+
+let toastT=0;
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),2600)}
+
+/* ---------- 計算 ---------- */
+function parseScore(raw){
+  let s=String(raw??'').trim().replace(/[０-９．]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0));
+  if(s==='')return undefined;
+  if(/^(欠|けつ|ケツ|k|K|-)$/.test(s))return'欠';
+  if(/^(未|み|x|X|×|✕)$/.test(s))return'未';
+  const n=Number(s);return Number.isFinite(n)&&n>=0?n:null;
+}
+// A・B・C や ○・× で入れる評価材料の値
+const ABCN={A:'A',B:'B',C:'C','◎':'A','○':'B','◯':'B','〇':'B','△':'C','3':'A','2':'B','1':'C'};
+function parseFor(c,it,raw){if(!it.t)return parseScore(raw);
+  const s=String(raw??'').trim().replace(/[Ａ-Ｚａ-ｚ０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0));if(s==='')return undefined;
+  if(/^(欠|けつ|ケツ|-)$/.test(s))return'欠';if(/^(未|み|未提出)$/.test(s))return'未';
+  if(it.t==='abc'){const i=c.rule.lv.indexOf(s);if(i>=0)return LVK[i];return ABCN[s.toUpperCase()]??null}
+  if(/^(○|◯|〇|o|O|1|提出|済|✓|✔)$/.test(s))return 1;if(/^(×|✕|x|X|0)$/.test(s))return 0;return null}
+function toPts(c,it,v){if(it.t==='abc')return it.max*(c.rule.abcPt[LVK.indexOf(v)]??0)/100;if(it.t==='ox')return v?it.max:0;return Math.min(v,it.max)}
+const nn=x=>String(x??'').replace(/[\s　]/g,'');
+const RTH={max:'高い方',avg:'平均',re:'再テストの点'};
+// 再テストを反映した、計算に使う値
+function eff(c,it,sid){const v=c.sc[it.id]?.[sid];if(!it.rt)return v;const re=c.rt?.[it.id]?.[sid];
+  if(typeof re!=='number')return v;
+  const x=Math.min(re,it.max,it.max*(+it.rt.cap||100)/100);
+  if(v===undefined||v==='欠')return x;const o=v==='未'?0:Math.min(v,it.max);
+  return it.rt.how==='avg'?(o+x)/2:it.rt.how==='re'?x:Math.max(o,x)}
+function itemParts(c,s){const r=c.rule,ps=[],cnts=[];let miss=0;
+  for(let k=0;k<r.kan.length;k++){let n=0,d=0,cnt=0;
+    for(const it of c.items){if(it.k!==k)continue;cnt++;let v=eff(c,it,s.id);
+      if(v===undefined){miss++;if(r.blank!=='zero')continue;v=0}
+      if(v==='欠'){if(r.absent!=='zero')continue;v=0}
+      const x=v==='未'?0:toPts(c,it,v),w=it.w||1;n+=w*x/it.max;d+=w}
+    ps.push(d?n/d*100:null);cnts.push(cnt)}
+  return{ps,cnts,miss,notes:[]}}
+function srcClasses(c){return(c.src||[]).map(x=>({w:+x.w||1,c:S.classes.find(k=>k.id===x.id&&k.kind!=='year')})).filter(x=>x.c)}
+function findStu(c,name){const n=nn(name);return n?c.students.find(x=>nn(x.name)===n):null}
+function yearParts(c,s){const K=c.rule.kan.length,acc=KI(c.rule).map(()=>({n:0,d:0})),notes=[];let lack=0;
+  for(const {w,c:sc} of srcClasses(c)){const ss=findStu(sc,s.name);if(!ss){lack++;continue}
+    calc(sc,ss).k.forEach((x,i)=>{if(i<K&&x.p!=null){acc[i].n+=w*x.p;acc[i].d+=w}})}
+  if(lack)notes.push(`${lack}つの学期に名前なし`);
+  return{ps:acc.map(a=>a.d?a.n/a.d:null),cnts:acc.map(a=>a.d?1:0),miss:0,notes}}
+function calc(c,s){
+  const r=c.rule,K=r.kan.length,hs=r.hs,o=c.ovr[s.id]||{},pt=c.kind==='year'?yearParts(c,s):itemParts(c,s),res={k:[],miss:pt.miss,notes:pt.notes};
+  for(let k=0;k<K;k++){
+    const p=pt.ps[k]??null,A=+r.a[k],B=+r.b[k];
+    const auto=!r.useLv||p==null?null:p>=A?'A':p>=B?'B':'C';
+    const g=r.useLv?(o['k'+k]||auto):null;
+    const near=r.useLv&&p!=null&&!o['k'+k]&&(Math.abs(p-A)<r.border||Math.abs(p-B)<r.border);
+    res.k.push({p,auto,g,o:r.useLv&&!!o['k'+k],near,cnt:pt.cnts[k]??0});
+  }
+  let n=0,d=0;res.k.forEach((x,i)=>{const w=+r.kw[i]||0;if(x.p!=null&&w>0){n+=w*x.p;d+=w}});
+  res.p=d?n/d:null;
+  let h=null,nearH=false;
+  if(hs){
+    if(r.method==='combo'&&r.useLv){
+      if(res.k.every(x=>x.g)){
+        const val=String(r.combo[res.k.map(x=>x.g).sort().join('')]??''),m=val.match(/^(\d+)\/(\d+)$/);
+        if(m){const hi=+m[1],lo=+m[2],cut=+r.pct[hs-hi];
+          if(res.p!=null){h=res.p>=cut?hi:lo;nearH=Math.abs(res.p-cut)<r.border}else h=lo;
+          res.notes.push(`${hi}か${lo}を総合で判定`)}
+        else h=+val||null;
+      }
+    }else if(res.p!=null){h=1;for(let i=0;i<hs-1;i++){if(res.p>=r.pct[i]){h=hs-i;break}}nearH=r.pct.some(cut=>Math.abs(res.p-cut)<r.border)}
+    if(h!=null&&r.useLv){
+      const cnt={A:0,B:0,C:0};res.k.forEach(x=>{if(x.g)cnt[x.g]++});
+      for(const cp of r.caps){if(cnt[cp.g]>=cp.n){const b=h;h=cp.op==='max'?Math.min(h,cp.h):Math.max(h,cp.h);if(h!==b)res.notes.push('独自の決まりを適用')}}
+    }
+  }
+  res.hAuto=h;res.ho=!!(hs&&o.h);res.h=hs?(o.h||h):null;
+  res.near=res.k.some(x=>x.near)||(nearH&&!res.ho);
+  return res;
+}
+function expRow(c,s,x){const r=c.rule,abc=g=>!g?'':r.abcAs==='num'?GV[g]:lvl(r,g);
+  return r.exp.map(k=>k==='num'?(s.num??''):k==='name'?s.name:k==='h'?(x.h??''):k==='p'?(x.p==null?'':r1(x.p))
+    :k[0]==='k'?abc(x.k[+k[1]]?.g):k[0]==='p'?(x.k[+k[1]]?.p==null?'':r1(x.k[+k[1]].p)):'')}
+function expTable(c,res){const r=c.rule,rows=res.map(({s,x})=>expRow(c,s,x));if(r.expHead)rows.unshift(r.exp.map(k=>expHeadLabel(r,k)));return rows}
+
+/* ---------- 画面の土台 ---------- */
+const ADV=['comment','docs'];
+function render(){
+  const sel=$('#clsSel');
+  sel.innerHTML=S.classes.map(c=>`<option value="${c.id}"${c.id===S.cur?' selected':''}>${esc(c.name)}</option>`).join('');
+  sel.hidden=!S.classes.length;
+  if(locked)return;
+  const c=cur(),v=$('#view'),full=S.pref.mode==='full';
+  if(!full&&ADV.includes(S.tab))S.tab='result';
+  if(c)KAN_SHORT=c.rule.ks;
+  document.querySelectorAll('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.tab===S.tab);b.hidden=!full&&ADV.includes(b.dataset.tab);if(b.dataset.tab==='grid')b.textContent=c&&c.kind==='year'?'学期':'点数'});
+  $('#tabs').hidden=!c;$('#lockBtn').hidden=!S.pref.lock;
+  v.dataset.tab=c?S.tab:'welcome';
+  if(!c){v.innerHTML=welcome();bindWelcome();if(tourOn)tourPlace();return}
+  if(c.kind==='year')syncYear(c);
+  ({roster:rRoster,grid:rGrid,result:rResult,comment:rComment,docs:rDocs,rule:rRule}[S.tab]||rRoster)(c,v);
+  addHowto(c,v);updBk();
+  if(tourOn)tourPlace();
+}
+$('#tabs').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.tab=b.dataset.tab;save();render();scrollTo(0,0)};
+$('#clsSel').onchange=e=>{S.cur=e.target.value;save();render()};
+$('#addCls').onclick=()=>newClassDlg('');
+$('#helpBtn').onclick=()=>helpDlg();
+$('#undo').onclick=()=>undoRedo(true);$('#redo').onclick=()=>undoRedo(false);$('#lockBtn').onclick=()=>lockNow();
+addEventListener('keydown',e=>{if(!(e.metaKey||e.ctrlKey)||e.altKey||e.key.toLowerCase()!=='z'||locked||tourOn)return;const t=e.target;
+  if(t.tagName==='TEXTAREA'||(t.tagName==='INPUT'&&t.value!==t.defaultValue))return;e.preventDefault();undoRedo(!e.shiftKey)});
+
+// 今どのステップにいるか（名簿 → 点数 → 結果）
+function stepper(c,on){
+  const yr=c.kind==='year',act=sorted(c),st=act.length;let fill=0,tot=0;
+  if(!yr)for(const it of c.items)for(const s of act){tot++;if(eff(c,it,s.id)!==undefined)fill++}
+  const srcN=yr?srcClasses(c).length:0;
+  const hsN=st&&(yr?srcN:c.items.length)?act.filter(s=>{const x=calc(c,s);return c.rule.hs?x.h!=null:x.p!=null}).length:0;
+  const steps=[['roster','名簿',st?`${st}人`:'まだ',st>0],
+    ['grid',yr?'学期':'点数',yr?(srcN?`${srcN}学期`:'まだ'):c.items.length?`入力 ${tot?Math.floor(fill/tot*100):0}%`:'まだ',yr?srcN>0:c.items.length>0&&fill===tot],
+    ['result','結果',hsN?`${hsN}人${c.rule.hs?'に評定':''}`:'まだ',hsN>0&&hsN===st]];
+  return`<div class="steps noprint">${steps.map(([tab,l,sub,done],i)=>`<button data-go="${tab}" class="${tab===on?'on':''}${done?' done':''}"><b>${done?'✓':i+1}</b><span>${l}<small>${sub}</small></span></button>`).join('<i></i>')}</div>`}
+// 「この画面の使い方」ボタン（かんたんモード）
+function addHowto(c,v){if(S.pref.mode!=='easy')return;const h=v.querySelector('.hero');if(!h)return;
+  const key=c.kind==='year'&&S.tab==='grid'?'terms':S.tab;if(!TOURS[key])return;
+  const b=document.createElement('button');const seen=S.pref.seen[key];b.className='howto noprint'+(seen?'':' new');
+  b.innerHTML=`<span>？</span>${seen?'この画面の使い方':'はじめての方へ：この画面の使い方'}`;b.onclick=()=>{S.pref.seen[key]=true;save();tourStart(key)};h.append(b)}
+
+function newClassDlg(name0){
+  const c0=cur(),opts=[...(c0?[{id:'same',t:'今のクラスと同じ',d:`「${c0.name}」の決まりを引き継ぐ`}]:[]),...PRESETS];
+  dlg(`<div id="ncRoot"><h3>クラスを作る</h3>
+    <label class="field">クラス名（例：2年1組 数学 2学期）<input type="text" id="dName" value="${esc(name0||'')}" maxlength="40"></label>
+    <div style="margin:4px 0 8px">${seg('kind','norm',[['norm','ふつうのクラス'],['year','学年のまとめ']])}</div>
+    <p class="sub" id="dKindNote">点数を入れて評価するクラスです。学期ごとに作ると、あとで「学年のまとめ」で合わせられます。</p>
+    <p class="sub" style="margin:10px 0 6px;color:var(--ink);font-weight:600">評価のしかた</p>
+    <div class="plist">${opts.map((p,i)=>`<label class="pitem"><input type="radio" name="pre" value="${p.id}"${i===0?' checked':''}><span><b>${esc(p.t)}</b><small>${esc(p.d)}</small></span></label>`).join('')}</div>
+    <p class="sub" style="margin:6px 0 0">あとから「ルール」で、観点の数や基準などを自由に変えられます。</p>
+    <div class="row"><button class="btn" data-close>やめる</button><button class="btn pri" id="dOk">作る</button></div></div>`,()=>{
+    const i=$('#dName');i.focus();i.select();let kind='norm';
+    $('#ncRoot [data-seg=kind]').addEventListener('click',e=>{const b=e.target.closest('button[data-val]');if(!b)return;kind=b.dataset.val;
+      b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));
+      $('#dKindNote').textContent=kind==='year'?'いくつかの学期のクラスを合わせて、学年の評価と評定を出します。点数は入れません。':'点数を入れて評価するクラスです。学期ごとに作ると、あとで「学年のまとめ」で合わせられます。';
+      if(kind==='year')i.placeholder='例：2年1組 数学 学年末'});
+    const go=()=>{const n=i.value.trim();if(!n){i.focus();toast('クラス名を入れてください');return}
+      const p=$('#ncRoot input[name=pre]:checked').value,c=newClass(n,p==='same'?c0:null);if(p!=='same')c.rule=presetRule(p);
+      if(kind==='year'){c.kind='year';c.src=[];c.excl=[]}
+      closeDlg();S.classes.push(c);S.cur=c.id;S.tab=kind==='year'?'grid':'roster';save();render();scrollTo(0,0);
+      toast(kind==='year'?'学年のまとめを作りました。合わせる学期を選んでください':'クラスを作りました。まずは名簿を入れましょう')};
+    $('#dOk').onclick=go;i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go()};
+  });
+}
+function renameDlg(c){
+  dlg(`<h3>クラス名を変える</h3><label class="field">クラス名<input type="text" id="dName" value="${esc(c.name)}" maxlength="40"></label>
+    <div class="row"><button class="btn" data-close>やめる</button><button class="btn pri" id="dOk">決定</button></div>`,()=>{
+    const i=$('#dName');i.focus();i.select();const go=()=>{const n=i.value.trim();if(!n){i.focus();return}closeDlg();c.name=n;save();render()};
+    $('#dOk').onclick=go;i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go()}});
+}
+
+function welcome(){return`<section class="hero big"><div class="eyebrow">観点別評価を、自動で。</div>
+  <h1>点数を入れるだけ。<br>評価と評定まで。</h1>
+  <p>名簿を貼って、点数を入れるだけ。観点ごとの評価と評定を自動で出します。小学校・中学校・高校、どの成績処理にも合わせられます。</p>
+  <div class="heroCta"><input type="text" id="wName" placeholder="クラス名（例：2年1組 数学 2学期）" maxlength="40"><button class="btn pri go" id="wGo">はじめる</button></div>
+  <div class="row heroSub"><button class="btn" id="wSample">▶ サンプルで使い方を見る（1分）</button><button class="btn" id="wRestore">バックアップから戻す</button>${IS_FILE?'':'<button class="btn" id="wOff">学校のパソコン用（オフライン版）</button>'}</div></section>
+  <div class="tiles">
+    <section class="tile" style="--g1:#0a84ff;--g2:#5e5ce6"><i>${ICON.steps}</i><h3>3ステップで、かんたん</h3><p>名簿 → 点数 → 結果。画面ごとの案内つきで、はじめてでも迷いません。</p></section>
+    <section class="tile" style="--g1:#bf5af2;--g2:#ff375f"><i>${ICON.sliders}</i><h3>どんな成績処理にも</h3><p>観点の数、A・B・C（◎○△など）の表し方、評定の段階を自由に決められます。</p></section>
+    <section class="tile" style="--g1:#ff9f0a;--g2:#ff375f"><i>${ICON.spark}</i><h3>慣れたら、もっと便利に</h3><p>キリマルの読み込み、再テスト、所見の下書き、個人票、学年のまとめまで。</p></section>
+    <section class="tile" style="--g1:#30d158;--g2:#00b4d8"><i>${ICON.lock}</i><h3>データは端末の中だけ</h3><p>外には何も送りません。登録も不要です。</p></section>
+  </div>`}
+const ICON={steps:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="2.5"/><circle cx="12" cy="12" r="2.5"/><circle cx="19" cy="12" r="2.5"/><path d="M7.5 12h2M14.5 12h2"/></svg>',
+  sliders:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
+  spark:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg>',
+  lock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'};
+function bindWelcome(){
+  $('#wGo').onclick=()=>newClassDlg($('#wName').value.trim());$('#wName').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)newClassDlg($('#wName').value.trim())};
+  $('#wSample').onclick=()=>startSample(true);
+  $('#wRestore').onclick=()=>pickFile(restore);
+  $('#wOff')&&($('#wOff').onclick=offDlg);
+}
+function startSample(withTour){const c=sampleClass();S.classes.push(c);S.cur=c.id;S.tab='roster';save();render();scrollTo(0,0);
+  if(withTour)tourStart('main');else toast('サンプルのクラスを作りました。名前と点数は架空です')}
+function sampleClass(){
+  const c=newClass('サンプル（架空）');c.rule=presetRule('jhs');
+  for(let i=1;i<=30;i++)c.students.push({id:uid(),num:i,name:'サンプル '+String(i).padStart(2,'0')});
+  const add=(name,k,max,w)=>{const it={id:uid(),name,k,max,w};c.items.push(it);c.sc[it.id]={};return it};
+  const items=[add('小テスト①',0,10,1),add('小テスト②',0,10,1),add('中間（知）',0,60,3),add('中間（思）',1,40,3),add('レポート',1,20,2),add('期末（知）',0,60,3),add('期末（思）',1,40,3),add('振り返りシート',2,5,1),add('提出物',2,10,2)];
+  let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+  c.students.forEach((s,si)=>{const base=.35+rnd()*.6;items.forEach(it=>{let v=Math.round(Math.min(1,Math.max(0,base+(rnd()-.5)*.35))*it.max);
+    if(rnd()<.03)v='欠';c.sc[it.id][s.id]=v})});
+  return c;
+}
+
+/* ---------- 名簿 ---------- */
+function syncYear(c){const ex=new Set(c.excl),seen=new Map();
+  for(const {c:sc} of srcClasses(c))for(const s of sorted(sc)){const n=nn(s.name);if(!n||ex.has(n)||seen.has(n))continue;seen.set(n,s)}
+  const before=JSON.stringify(c.students),keep=[];
+  for(const [n,s] of seen){const y=c.students.find(x=>nn(x.name)===n)||{id:uid(),name:s.name};y.num=s.num??null;keep.push(y)}
+  c.students=keep;if(JSON.stringify(keep)!==before)save()}
+function rRoster(c,v){
+  if(c.kind==='year')return rYearRoster(c,v);
+  const st=sorted(c),outs=c.students.filter(s=>s.out).sort((a,b)=>(a.num??999)-(b.num??999));
+  v.innerHTML=`<section class="hero"><div class="eyebrow">① 名簿</div><h1>${esc(c.name)}</h1>${stepper(c,'roster')}<p>${st.length?`${st.length}人が登録されています。`:"まずは生徒の名前を入れましょう。Excelの名簿を貼り付けるだけです。"}</p></section>
+  <section class="card"><h2>まとめて入れる</h2>
+    <p class="sub">1行に1人ずつ。「番号 名前」でも名前だけでもOK。Excelの列をコピーして、そのまま貼り付けられます。同じ名前の人は追加しません。</p>
+    <textarea id="rPaste" rows="5" placeholder="1&#9;生徒A&#10;2&#9;生徒B"></textarea>
+    <div class="row" style="margin-top:10px"><button class="btn pri go" id="rAdd">追加する</button><button class="btn" id="rSeat">せきがえプラスのバックアップから読み込む</button></div>
+    <div class="row numbox" id="rNumBox"><span class="sub" style="margin:0">名前を入れずに使うとき：</span><input type="number" id="rN" min="1" max="60" placeholder="人数" inputmode="numeric" aria-label="人数"><button class="btn sm" id="rNum">番号だけで名簿を作る</button></div>
+  </section>
+  <section class="card"><h2>${st.length}人</h2>
+    ${st.length?`<table class="list" id="rList"><tbody>${st.map(s=>`<tr data-sid="${s.id}"><td class="num"><input type="text" inputmode="numeric" value="${s.num??''}" data-f="num" aria-label="番号"></td>
+      <td><input type="text" value="${esc(s.name)}" data-f="name" aria-label="名前"></td><td class="rbtn"><button class="btn sm" data-out title="転出などで外す（点数は残ります）">転出</button><button class="x" data-del aria-label="削除" title="点数ごと消す">✕</button></td></tr>`).join('')}</tbody></table>
+      <p class="sub" style="margin:10px 0 0">転出した生徒は「転出」を押すと、点数を残したまま計算や一覧から外せます（番号は欠番のまま）。✕は点数ごと消します。</p>`
+    :'<p class="empty">まだ誰もいません。上の欄に貼り付けてください。</p>'}
+    ${st.length?'<div class="row" style="margin-top:12px;justify-content:flex-end"><button class="btn pri" data-go="grid">② 点数を入れる →</button></div>':''}
+  </section>
+  ${outs.length?`<section class="card" id="outCard"><h2>転出した生徒（${outs.length}人）</h2><p class="sub">計算・結果・書き出しには入りません。入力した点数は残っています。↩で名簿に戻せます。</p>
+    <div class="chips">${outs.map(s=>`<span class="chip">${s.num??''} ${esc(s.name)}<button data-back="${s.id}" aria-label="名簿に戻す" title="名簿に戻す">↩</button></span>`).join('')}</div></section>`:''}`;
+  $('#rAdd').onclick=()=>{const n=addStudents(c,parseRoster($('#rPaste').value));if(n<0)return;save();render();toast(n?`${n}人追加しました`:'新しく追加する人はいませんでした')};
+  $('#rSeat').onclick=()=>pickFile(d=>importSeat(c,d));
+  $('#rNum').onclick=()=>{const n=parseInt($('#rN').value,10);if(!(n>=1&&n<=60)){toast('人数は1〜60で入れてください');$('#rN').focus();return}
+    const have=new Set(c.students.map(s=>s.num));let k=0;for(let i=1;i<=n;i++)if(!have.has(i)){c.students.push({id:uid(),num:i,name:i+'番'});k++}
+    save();render();toast(k?`${k}人分の番号を作りました。名前はあとから書きかえられます`:'その番号はすべてあります')};
+  v.querySelector('.list')?.addEventListener('change',e=>{const tr=e.target.closest('tr'),s=c.students.find(x=>x.id===tr?.dataset.sid);if(!s)return;
+    if(e.target.dataset.f==='num'){const n=parseInt(String(e.target.value).replace(/[０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0)),10);s.num=Number.isFinite(n)?n:null}
+    else{const n=e.target.value.trim();if(n)s.name=n;else e.target.value=s.name}save()});
+  v.querySelector('.list')?.addEventListener('click',e=>{const tr=e.target.closest('tr'),s=c.students.find(x=>x.id===tr?.dataset.sid);if(!s)return;
+    if(e.target.closest('[data-out]')){s.out=true;save();reDraw();toast(`${s.name} さんを転出にしました（点数は残っています。⌘Z で戻せます）`);return}
+    if(!e.target.closest('[data-del]'))return;
+    const has=c.items.some(it=>c.sc[it.id]?.[s.id]!==undefined);
+    if(!confirm(`${s.name} さんを名簿から消します。${has?'入力した点数も消えます。転出の場合は「転出」を使うと点数を残せます。':''}よろしいですか？`))return;
+    c.students=c.students.filter(x=>x!==s);c.items.forEach(it=>{if(c.sc[it.id])delete c.sc[it.id][s.id];if(c.rt[it.id])delete c.rt[it.id][s.id]});delete c.ovr[s.id];delete c.cm[s.id];save();render()});
+  v.querySelectorAll('[data-back]').forEach(b=>b.onclick=()=>{const s=c.students.find(x=>x.id===b.dataset.back);if(s){delete s.out;save();reDraw();toast(`${s.name} さんを名簿に戻しました`)}});
+  bindGo(v);
+}
+function parseRoster(text){
+  return String(text||'').replace(/\r/g,'').split('\n').map(l=>l.trim()).filter(Boolean)
+    .filter(l=>!/^(番号|出席番号|No\.?)?[\s,\t]*(氏名|名前)/.test(l))
+    .map(l=>{l=l.replace(/[０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0));
+      const m=l.match(/^(\d{1,3})[\s,\t.、．]+(.+)$/);
+      const name=(m?m[2]:l).split('\t')[0].replace(/,+$/,'').trim();
+      return{num:m?+m[1]:null,name}}).filter(p=>p.name);
+}
+function addStudents(c,list){
+  if(!list.length){toast('名前が見つかりませんでした');return -1}
+  const have=new Set(c.students.map(s=>s.name.replace(/\s/g,'')));
+  let mx=Math.max(0,...c.students.map(s=>+s.num||0)),n=0;
+  list.forEach(p=>{const key=p.name.replace(/\s/g,'');if(have.has(key))return;have.add(key);
+    c.students.push({id:uid(),num:p.num??++mx,name:p.name});if(p.num)mx=Math.max(mx,p.num);n++});
+  return n;
+}
+function importSeat(c,d){
+  const cls=(d&&Array.isArray(d.classes)?d.classes:[]).filter(x=>x&&Array.isArray(x.students)&&x.students.length);
+  if(!cls.length){toast('せきがえプラスのバックアップではないようです');return}
+  const take=k=>{const list=[...k.students].sort((a,b)=>(+a.num||999)-(+b.num||999)).map(s=>({num:Number.isFinite(+s.num)&&s.num!==''&&s.num!=null?+s.num:null,name:String(s.name||'').trim()})).filter(p=>p.name);
+    const n=addStudents(c,list);if(n<0)return;save();render();toast(n?`${n}人読み込みました`:'新しく追加する人はいませんでした')};
+  if(cls.length===1)return take(cls[0]);
+  dlg(`<h3>どのクラスを読み込みますか？</h3><div style="display:grid;gap:8px">${cls.map((k,i)=>`<button class="btn" data-i="${i}" style="text-align:left">${esc(k.name||'クラス')}（${k.students.length}人）</button>`).join('')}</div>
+    <div class="row"><button class="btn" data-close>やめる</button></div>`,()=>{$('#dlgBody').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{closeDlg();take(cls[+b.dataset.i])})});
+}
+
+/* ---------- 点数 ---------- */
+function rGrid(c,v){
+  if(c.kind==='year')return rTerms(c,v);
+  const st=sorted(c),r=c.rule;
+  if(!st.length){v.innerHTML=`<section class="card empty"><p>先に名簿を入れてください。</p><button class="btn pri" data-go="roster">名簿へ</button></section>`;bindGo(v);return}
+  const its=c.items,cols=[];its.forEach(it=>{cols.push({it,re:false});if(it.rt)cols.push({it,re:true})});
+  v.innerHTML=`<section class="hero"><div class="eyebrow">② 点数</div><h1>${esc(c.name)}</h1>${stepper(c,'grid')}
+    <p>${its.length?`評価材料 ${its.length}つ ・ 見出しを押すと、名前・満点・重み・再テストを変えられます。`:'テストや提出物を「評価材料」として追加しましょう。キリマルで採点した結果も読み込めます。'}</p>
+    <div class="row noprint"><button class="btn pri go" id="gAdd">＋ 評価材料を追加</button><button class="btn" id="gImp">キリマル・Excelから読み込む</button></div></section>
+  ${its.length?`<div class="gridwrap"><table class="grid"><thead><tr><th class="stu">番号・名前</th>${cols.map(({it,re})=>{const i=its.indexOf(it);return re
+      ?`<th class="k${it.k} re" data-item="${i}" title="押して編集"><span class="tag re">再</span><span class="t">再テスト</span><span class="m">${RTH[it.rt.how]}${+it.rt.cap<100?`・${it.rt.cap}%まで`:''}</span></th>`
+      :`<th class="k${it.k}" data-item="${i}" title="押して編集"><span class="tag k${it.k}">${esc(KAN_SHORT[it.k])}</span><span class="t">${esc(it.name)}</span><span class="m">${itemMeta(c,it)}</span></th>`}).join('')}</tr></thead>
+    <tbody>${st.map((s,si)=>`<tr><td class="stu" title="${esc(s.name)}"><small>${s.num??''}</small>${esc(s.name)}</td>${cols.map((col,ci)=>{const val=(col.re?c.rt:c.sc)[col.it.id]?.[s.id];return`<td class="${cellCls(val,col.it)}${col.re?' re':''}"><input data-s="${si}" data-i="${ci}" value="${esc(dispVal(c,col.it,val))}" inputmode="${col.it.t?'text':'decimal'}" aria-label="${esc(s.name)} ${esc(col.it.name)}${col.re?' 再テスト':''}"></td>`}).join('')}</tr>`).join('')}</tbody>
+    <tfoot><tr><td class="stu">平均 ・ 入力済み</td>${cols.map((col,ci)=>`<td data-foot="${ci}">${footTxt(c,col,st)}</td>`).join('')}</tr></tfoot></table></div>
+    ${r.kan.length>1?`<div class="legend">${KI(r).map(i=>`<span><span class="tag k${i}">${esc(KAN_SHORT[i])}</span> ${esc(r.kan[i])}</span>`).join('')}</div>`:''}
+    <div class="legend"><span>「欠」＝計算に入れない（欠席・公欠など）</span><span>「未」＝0点（未提出）</span><span>空欄＝まだ入れていない</span><span>Excelから表ごと貼り付けできます</span><span>A・B・Cや○・×で入れる評価材料も作れます</span><span>⌘Z（Ctrl+Z）で元に戻せます</span></div>
+    <div class="row noprint" style="justify-content:flex-end;margin-top:14px"><button class="btn pri" data-go="result" id="toResult">③ 結果を見る →</button></div>`
+  :`<section class="card empty"><p>まだ評価材料がありません。<br>「小テスト①」「2学期期末」などを追加しましょう。<br>期末テストのように、1つのテストを観点ごとに分けて入れることもできます。</p></section>`}`;
+  $('#gAdd').onclick=()=>addItemDlg(c);$('#gImp').onclick=()=>{const f=$('#fileX');f.value='';f.click()};bindGo(v);
+  if(!its.length)return;
+  const tb=v.querySelector('.grid');
+  tb.querySelectorAll('thead th[data-item]').forEach(th=>th.onclick=()=>editItemDlg(c,its[+th.dataset.item]));
+  tb.addEventListener('change',e=>{const inp=e.target.closest('input[data-s]');if(inp)setCell(c,st,cols,inp,inp.value)});
+  tb.addEventListener('keydown',e=>{const inp=e.target.closest('input[data-s]');if(!inp||e.isComposing)return;
+    const si=+inp.dataset.s,ii=+inp.dataset.i;let ns=si,ni=ii;
+    if(e.key==='Enter'||e.key==='ArrowDown')ns=si+(e.shiftKey&&e.key==='Enter'?-1:1);else if(e.key==='ArrowUp')ns=si-1;
+    else if(e.key==='ArrowRight'&&inp.selectionStart===inp.value.length)ni=ii+1;else if(e.key==='ArrowLeft'&&inp.selectionStart===0)ni=ii-1;else return;
+    const t=tb.querySelector(`input[data-s="${ns}"][data-i="${ni}"]`);if(t){e.preventDefault();t.focus();t.select()}});
+  tb.addEventListener('focusin',e=>{const inp=e.target.closest('input[data-s]');if(inp)setTimeout(()=>inp.select(),0)});
+  tb.addEventListener('paste',e=>{const inp=e.target.closest('input[data-s]');if(!inp)return;
+    const text=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(text.replace(/\r?\n$/,'')))return;
+    e.preventDefault();const rows=text.replace(/\r/g,'').replace(/\n$/,'').split('\n').map(l=>l.split('\t'));
+    const si0=+inp.dataset.s,ii0=+inp.dataset.i;let n=0,bad=0;
+    rows.forEach((row,dr)=>row.forEach((cell,dc)=>{const s=st[si0+dr],col=cols[ii0+dc];if(!s||!col)return;const p=parseFor(c,col.it,cell);if(p===null){bad++;return}
+      const box=col.re?c.rt:c.sc,o=box[col.it.id]??={};if(p===undefined)delete o[s.id];else o[s.id]=p;n++}));
+    save();render();toast(`${n}か所に貼り付けました${bad?`（読めない値 ${bad}か所は飛ばしました）`:''}`)});
+}
+function itemMeta(c,it){return`${it.t==='abc'?esc(lvTxt(c.rule))+'で入力':it.t==='ox'?'○・×で入力':it.max+'点'}・重み${it.w}`}
+function dispVal(c,it,v){if(v===undefined)return'';if(it.t==='abc'&&LVK.includes(v))return lvl(c.rule,v);if(it.t==='ox'&&typeof v==='number')return v?'○':'×';return String(v)}
+function cellCls(v,it){return v==='欠'?'abs':v==='未'||(it.t==='ox'&&v===0)?'zero':it.t==='abc'&&LVK.includes(v)?'lv'+v:(typeof v==='number'&&!it.t&&v>it.max)?'bad':''}
+function footTxt(c,col,st){const it=col.it,vals=st.map(s=>(col.re?c.rt:c.sc)[it.id]?.[s.id]).filter(v=>v!==undefined),n=` ・ ${vals.length}/${st.length}`;
+  if(it.t==='abc')return LVK.map(g=>`${lvl(c.rule,g)}${vals.filter(v=>v===g).length}`).join(' ')+n;
+  if(it.t==='ox')return`○${vals.filter(v=>v===1).length}`+n;
+  const nums=vals.map(v=>v==='未'?0:v).filter(v=>typeof v==='number');
+  const avg=nums.length?nums.reduce((a,b)=>a+b,0)/nums.length:null;return`${avg==null?'—':r1(avg)}`+n}
+function badMsg(c,it){return it.t==='abc'?`${lvTxt(c.rule)}か「欠」「未」を入れてください`:it.t==='ox'?'○か×（1か0）、「欠」を入れてください':'数字か「欠」「未」を入れてください'}
+function setCell(c,st,cols,inp,raw){
+  const s=st[+inp.dataset.s],col=cols[+inp.dataset.i],it=col.it,box=col.re?c.rt:c.sc,p=parseFor(c,it,raw);
+  if(p===null){toast(badMsg(c,it));inp.value=dispVal(c,it,box[it.id]?.[s.id]);return}
+  box[it.id]??={};if(p===undefined)delete box[it.id][s.id];else box[it.id][s.id]=p;
+  inp.value=dispVal(c,it,p);inp.defaultValue=inp.value;inp.parentElement.className=cellCls(p,it)+(col.re?' re':'');
+  if(typeof p==='number'&&!it.t&&p>it.max)toast(`満点（${it.max}点）より大きい値です。計算では満点として扱います`);
+  const f=document.querySelector(`[data-foot="${inp.dataset.i}"]`);if(f)f.textContent=footTxt(c,col,st);save();
+}
+function kanOptions(r,sel){return r.kan.map((k,i)=>`<option value="${i}"${i===sel?' selected':''}>${esc(r.ks[i])}：${esc(k)}</option>`).join('')}
+const QUICK=[['小テスト','pt'],['単元テスト','pt'],['中間テスト','pt'],['期末テスト','pt'],['提出物','ox'],['ワークシート','abc'],['振り返り','abc'],['実技','pt']];
+function tyNote(r,t){return t==='abc'?`${esc(lvTxt(r))}で入れます。計算では ${LVK.map((g,i)=>`${esc(lvl(r,g))}＝${r.abcPt[i]}%`).join('、')} として数えます（「すべての機能」のルールで変えられます）。`
+  :'○＝満点、×＝0点として数えます。×は「未提出・欠席」の一覧にも出ます。'}
+function addItemDlg(c){
+  const r=c.rule,K=r.kan.length;let typ='pt';
+  dlg(`<div id="iRoot"><h3>評価材料を追加</h3>
+    <label class="field">名前<input type="text" id="iName" maxlength="30" placeholder="例：小テスト③、2学期期末"></label>
+    <div class="chips" style="margin:-2px 0 10px">${QUICK.map(([n,t])=>`<button class="btn sm" data-nm="${n}" data-ty="${t}">${n}</button>`).join('')}</div>
+    <div class="opt" style="padding-top:0"><span>入れ方</span>${seg('ty','pt',[['pt','点数'],['abc',esc(lvTxt(r))],['ox','○・×（提出）']])}</div>
+    <div id="iPt">${K>1?`<p class="sub" style="margin:4px 0 8px">観点ごとの満点を入れてください。1つのテストを観点別に分けるときは、複数に入れます。使わない観点は空欄のまま。</p>`:''}
+      <div class="kmax">${r.kan.map((k,i)=>`<span>${K>1?`<span class="tag k${i}">${esc(KAN_SHORT[i])}</span> ${esc(k)}`:'満点'}</span><input type="number" min="1" step="any" id="iMax${i}" placeholder="満点" inputmode="decimal">`).join('')}</div></div>
+    <div id="iLv" hidden><p class="sub" id="iLvNote" style="margin:4px 0 8px"></p>${K>1?`<label class="field">観点<select id="iK" class="dsel" style="display:block;width:100%;margin-top:4px">${kanOptions(r,K-1)}</select></label>`:''}</div>
+    <label class="field">重み（大きいほど成績への影響が大きい。ふつうは1）<input type="number" id="iW" value="1" min="0.1" step="0.5" inputmode="decimal"></label>
+    <div class="row"><button class="btn" data-close>やめる</button><button class="btn pri" id="iOk">追加</button></div></div>`,()=>{
+    const root=$('#iRoot');
+    const setTy=t=>{typ=t;root.querySelectorAll('[data-seg=ty] button').forEach(b=>b.classList.toggle('on',b.dataset.val===t));$('#iPt').hidden=t!=='pt';$('#iLv').hidden=t==='pt';if(t!=='pt')$('#iLvNote').innerHTML=tyNote(r,t)};
+    root.querySelector('[data-seg=ty]').onclick=e=>{const b=e.target.closest('[data-val]');if(b)setTy(b.dataset.val)};
+    $('#iName').focus();
+    root.querySelectorAll('[data-nm]').forEach(b=>b.onclick=()=>{const n=b.dataset.nm,cnt=new Set(c.items.filter(it=>it.name.startsWith(n)).map(it=>it.name.replace(/（.+?）$/,''))).size;
+      $('#iName').value=n+('①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳'[cnt]||String(cnt+1));setTy(b.dataset.ty);if(typ==='pt')$('#iMax0').focus()});
+    root.querySelectorAll('#iName,[id^=iMax],#iW').forEach(x=>x.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)$('#iOk').click()});
+    $('#iOk').onclick=()=>{const name=$('#iName').value.trim(),w=+$('#iW').value;
+      if(!name){$('#iName').focus();toast('名前を入れてください');return}if(!(w>0)){toast('重みは0より大きい数にしてください');return}
+      if(typ!=='pt'){const it={id:uid(),name,k:K>1?+$('#iK').value:0,max:typ==='abc'?3:1,w,t:typ};c.items.push(it);c.sc[it.id]={};closeDlg();save();render();toast('追加しました');return}
+      const maxes=KI(r).map(i=>+$('#iMax'+i).value);const use=maxes.map((m,i)=>m>0?i:-1).filter(i=>i>=0);
+      if(!use.length){toast(K>1?'どれか1つの観点に満点を入れてください':'満点を入れてください');return}
+      use.forEach(k=>{const it={id:uid(),name:use.length>1?`${name}（${KAN_SHORT[k]}）`:name,k,max:maxes[k],w};c.items.push(it);c.sc[it.id]={}});
+      closeDlg();save();render();toast(use.length>1?`${use.length}つの観点に分けて追加しました`:'追加しました')};
+  });
+}
+function editItemDlg(c,it){
+  const pt=!it.t,ph=it.t==='abc'?lvl(c.rule,'B'):it.t==='ox'?'○':'点数';
+  dlg(`<h3>評価材料を編集</h3>
+    <label class="field">名前<input type="text" id="eName" value="${esc(it.name)}" maxlength="30"></label>
+    <label class="field">観点<select id="eK" style="display:block;width:100%;margin-top:4px;border:1px solid var(--line);border-radius:10px;padding:8px;background:var(--card)">${kanOptions(c.rule,it.k)}</select></label>
+    <div class="rgrid">${pt?`<label>満点<input type="number" id="eMax" value="${it.max}" min="1" step="any"></label>`:`<label>入れ方<input type="text" value="${it.t==='abc'?esc(lvTxt(c.rule)):'○・×'}" disabled></label>`}<label>重み<input type="number" id="eW" value="${it.w}" min="0.1" step="0.5"></label></div>
+    ${pt?`<label class="chk" style="margin-top:12px"><input type="checkbox" id="eRt"${it.rt?' checked':''}> 再テスト・追試の欄をつける</label>
+    <div id="eRtBox"${it.rt?'':' hidden'} style="margin-top:8px">
+      <label class="field">点数の使い方<select id="eHow" class="dsel" style="display:block;width:100%;margin-top:4px">${[['max','元の点と再テストの、高い方'],['avg','元の点と再テストの平均'],['re','再テストの点']].map(([k,l])=>`<option value="${k}"${(it.rt?.how||'max')===k?' selected':''}>${l}</option>`).join('')}</select></label>
+      <label class="field">再テストで認める点の上限（満点の何％まで。制限なしは100）<input type="number" id="eCap" value="${it.rt?.cap??100}" min="1" max="100" step="any"></label>
+      <p class="sub" style="margin:0">元の点が「欠」か空欄のとき（追試）は、再テストの点を使います。再テストが空欄・「欠」・「未」のときは、元の点のままです。</p></div>`:''}
+    <div class="row fillrow"><span class="sub" style="margin:0">空欄をまとめて入れる：</span><input type="text" id="eFill" placeholder="${esc(ph)}" aria-label="空欄に入れる値"><button class="btn sm" id="eFillGo">入れる</button></div>
+    <div class="row" style="justify-content:space-between"><button class="btn danger" id="eDel">この評価材料を消す</button><span class="row" style="margin:0"><button class="btn" data-close>やめる</button><button class="btn pri" id="eOk">保存</button></span></div>`,()=>{
+    $('#eRt')&&($('#eRt').onchange=e=>{$('#eRtBox').hidden=!e.target.checked});
+    $('#eFillGo').onclick=()=>{const p=parseFor(c,it,$('#eFill').value);if(p==null){toast(badMsg(c,it));$('#eFill').focus();return}
+      c.sc[it.id]??={};let n=0;for(const s of sorted(c))if(c.sc[it.id][s.id]===undefined){c.sc[it.id][s.id]=p;n++}
+      closeDlg();save();render();toast(n?`空欄の${n}人に「${dispVal(c,it,p)}」を入れました（⌘Z で戻せます）`:'空欄はありませんでした')};
+    $('#eOk').onclick=()=>{const name=$('#eName').value.trim(),max=pt?+$('#eMax').value:it.max,w=+$('#eW').value,cap=pt?+$('#eCap').value:100;
+      if(!name||!(max>0)||!(w>0)){toast('名前・満点・重みを確かめてください');return}
+      if(pt&&$('#eRt').checked&&!(cap>0&&cap<=100)){toast('上限は1〜100の数にしてください');return}
+      if(pt&&!$('#eRt').checked&&it.rt){const n=Object.keys(c.rt[it.id]||{}).length;if(n&&!confirm(`再テストの欄をなくします。入力した${n}人分の再テストの点も消えます。よろしいですか？`))return;delete c.rt[it.id];delete it.rt}
+      if(pt&&$('#eRt').checked)it.rt={how:$('#eHow').value,cap};
+      Object.assign(it,{name,max,w,k:+$('#eK').value});closeDlg();save();render()};
+    $('#eDel').onclick=()=>{const n=Object.keys(c.sc[it.id]||{}).length;if(!confirm(`「${it.name}」を消します。${n?`入力した${n}人分の点数も消えます。`:''}よろしいですか？`))return;
+      c.items=c.items.filter(x=>x!==it);delete c.sc[it.id];delete c.rt[it.id];closeDlg();save();render();toast('消しました（⌘Z で戻せます）')};
+  });
+}
+
+/* ---------- 結果 ---------- */
+// 入力は出席番号順。同じ値の行はその順を保ち、未算出は昇順でも降順でも最後に置く。
+function orderResultRows(rows,key,dir){
+  if(key==='roster')return rows;
+  const display=rows.slice();
+  if(key==='border')return display.sort((a,b)=>Number(b.x.near)-Number(a.x.near));
+  const sign=dir==='asc'?1:-1;
+  function compare(a,b){
+    if(a==null||b==null)return Number(a==null)-Number(b==null);
+    return sign*(a-b);
+  }
+  const criterion=Number(key.slice(1));
+  return display.sort(({x:a},{x:b})=>{
+    if(key==='total')return compare(a.p,b.p);
+    if(key==='grade')return compare(a.h,b.h)||(a.h==null?0:compare(a.p,b.p));
+    const left=a.k[criterion],right=b.k[criterion];
+    return compare(GV[left.g],GV[right.g])||compare(left.p,right.p);
+  });
+}
+
+function rResult(c,v){
+  const st=sorted(c),r=c.rule,K=r.kan.length,hs=r.hs,lvOn=r.useLv;
+  const yr=c.kind==='year';
+  if(yr&&(!srcClasses(c).length||!st.length)){v.innerHTML=`<section class="card empty"><p>先に「学期」で、合わせる学期のクラスを選んでください。</p><button class="btn pri" data-go="grid">学期へ</button></section>`;bindGo(v);return}
+  if(!st.length||(!yr&&!c.items.length)){v.innerHTML=`<section class="card empty"><p>${!st.length?'先に名簿を入れてください。':'まだ評価材料がありません。'}</p><button class="btn pri" data-go="${!st.length?'roster':'grid'}">${!st.length?'名簿へ':'点数へ'}</button></section>`;bindGo(v);return}
+  const res=st.map(s=>({s,x:calc(c,s)}));
+  const hsArr=Array.from({length:hs},(_,i)=>i+1);
+  const dist=hsArr.map(h=>res.filter(o=>o.x.h===h).length),mxd=Math.max(1,...dist);
+  const abc=KI(r).map(k=>LVK.map(g=>res.filter(o=>o.x.k[k].g===g).length));
+  const miss=res.reduce((a,o)=>a+o.x.miss,0),near=res.filter(o=>o.x.near).length,none=hs?res.filter(o=>o.x.h==null).length:0,ovr=res.filter(o=>o.x.ho||o.x.k.some(k=>k.o)).length;
+  const emptyKan=yr?[]:KI(r).filter(k=>!c.items.some(it=>it.k===k));
+  const ps=res.map(o=>o.x.p).filter(p=>p!=null),avgP=ps.length?ps.reduce((a,b)=>a+b,0)/ps.length:null;
+  const LV=LVK.map(g=>lvl(r,g));
+  const orderChoices=[['roster','出席番号'],...(hs?[['grade','評定']]:[]),['total',K>1?'総合の得点率':'得点率']];
+  if(lvOn||K>1)r.kan.forEach((name,i)=>orderChoices.push(['k'+i,name]));
+  orderChoices.push(['border','境目の生徒を先に']);
+  const pref=S.pref.resultSort;
+  const sortKey=orderChoices.some(([key])=>key===pref.key)?pref.key:'roster';
+  const sortDir=pref.dir==='asc'?'asc':'desc';
+  const displayRows=orderResultRows(res,sortKey,sortDir);
+  v.innerHTML=`<section class="hero"><div class="eyebrow">結果</div><h1>${esc(c.name)}</h1>${stepper(c,'result')}
+  <div class="warnline">
+    ${miss?`<span class="pill w">まだ入れていない点数：${miss}か所</span>`:'<span class="pill">点数はすべて入力済み</span>'}
+    ${near?`<span class="pill w">境目の生徒：${near}人（黄色の行）</span>`:''}
+    ${emptyKan.length?`<span class="pill w">評価材料がない観点：${emptyKan.map(k=>esc(KAN_SHORT[k])).join('・')}</span>`:''}
+    ${none?`<span class="pill w">評定が出ていない生徒：${none}人</span>`:''}
+    ${ovr?`<span class="pill">手で変えた生徒：${ovr}人</span>`:''}
+  </div></section>
+  <div class="stats">
+    ${hs?`<section class="card"><h2>評定の分布</h2><p class="bignum">${res.filter(o=>o.x.h!=null).length}<small>人に評定</small></p><div class="bars">${dist.map((n,i)=>`<div><b>${n}</b><i style="height:${n/mxd*100}%"></i>${i+1}</div>`).join('')}</div></section>`
+      :`<section class="card"><h2>${K>1?'総合の得点率':'得点率'}</h2><p class="bignum">${avgP==null?'—':r1(avgP)}<small>％（クラスの平均）</small></p></section>`}
+    ${lvOn?`<section class="card"><h2>観点ごとの${esc(LV.join('・'))}</h2><div class="abc" style="grid-template-columns:auto repeat(3,1fr)"><span></span>${LVK.map((g,i)=>`<span style="color:var(--${g});font-weight:700">${esc(LV[i])}</span>`).join('')}
+      ${abc.map((a,k)=>`<span>${esc(KAN_SHORT[k])}：${esc(r.kan[k])}</span>${a.map(n=>`<span>${n}人</span>`).join('')}`).join('')}</div></section>`:''}
+  </div>
+  <section class="card">
+    <div class="row noprint" style="margin-bottom:10px"><button class="btn pri" id="cAll">表をコピー</button>${hs?'<button class="btn" id="cH">評定だけコピー</button>':''}<button class="btn" id="xlsx">Excelで保存</button><button class="btn" id="csv">CSVで保存</button><button class="btn" id="prt">印刷</button></div>
+    <p class="sub noprint">${lvOn||hs?`${lvOn?esc(LV.join('・')):''}${lvOn&&hs?'や':''}${hs?'評定':''}は、押して手で変えられます（黒い枠＝手で変えたもの）。`:''}コピー・CSV・Excelは出席番号順、印刷は画面の表示順です。</p>
+    <div class="row result-order noprint">
+      <label>並べ替え <select id="resultSortKey" class="dsel">${orderChoices.map(([key,label])=>`<option value="${key}"${key===sortKey?' selected':''}>${esc(label)}</option>`).join('')}</select></label>
+      <label${sortKey==='roster'||sortKey==='border'?' hidden':''}>順序 <select id="resultSortDir" class="dsel"><option value="desc"${sortDir==='desc'?' selected':''}>高い順</option><option value="asc"${sortDir==='asc'?' selected':''}>低い順</option></select></label>
+    </div>
+    <div class="scroll"><table class="restable"><thead><tr><th style="text-align:left">番号・名前</th>${KI(r).map(k=>`<th title="${esc(r.kan[k])}">${esc(K>1?KAN_SHORT[k]:'得点率')}</th>`).join('')}${K>1?'<th>総合</th>':''}${hs?'<th>評定</th>':''}<th class="note">メモ</th></tr></thead>
+    <tbody>${displayRows.map(({s,x})=>`<tr class="${x.near?'near':''}" data-sid="${s.id}"><td class="n"><span class="pc">${s.num??''}</span> ${esc(s.name)}</td>
+      ${x.k.map((k,i)=>`<td>${lvOn?gradeSel(r,'k'+i,k.g,k.auto,k.o)+' <span class="pc">'+r1(k.p)+'</span>':'<b>'+r1(k.p)+'</b>'}</td>`).join('')}
+      ${K>1?`<td class="pc">${r1(x.p)}</td>`:''}${hs?`<td>${hyoSel(r,x)}</td>`:''}<td class="note">${noteTxt(c,x)}</td></tr>`).join('')}</tbody></table></div>
+  </section>`;
+  bindGo(v);
+  function changeOrder(e){
+    pref.key=$('#resultSortKey').value;
+    pref.dir=$('#resultSortDir').value;
+    const controlId=e.target.id;
+    save();reDraw();
+    document.getElementById(controlId).focus({preventScroll:true});
+  }
+  $('#resultSortKey').onchange=changeOrder;
+  $('#resultSortDir').onchange=changeOrder;
+  v.querySelector('.restable').addEventListener('change',e=>{
+    const sel=e.target.closest('select[data-f]');
+    if(!sel)return;
+    const sid=sel.closest('tr').dataset.sid,field=sel.dataset.f;
+    const scroll=sel.closest('.scroll');
+    const offset=sel.getBoundingClientRect().top-scroll.getBoundingClientRect().top;
+    const left=scroll.scrollLeft;
+    const override=c.ovr[sid]??={};
+    if(sel.value)override[field]=field==='h'?Number(sel.value):sel.value;
+    else delete override[field];
+    if(!Object.keys(override).length)delete c.ovr[sid];
+    save();reDraw();
+    const updated=v.querySelector(`tr[data-sid="${CSS.escape(sid)}"] select[data-f="${field}"]`);
+    const container=updated.closest('.scroll');
+    container.scrollTop+=updated.getBoundingClientRect().top-container.getBoundingClientRect().top-offset;
+    container.scrollLeft=left;
+    updated.focus({preventScroll:true});
+  });
+  $('#cH')&&($('#cH').onclick=()=>copyText(res.map(({x})=>x.h??'').join('\n')));
+  $('#cAll').onclick=()=>copyText(expTable(c,res).map(row=>row.join('\t')).join('\n'));
+  $('#xlsx').onclick=()=>exportXlsx(c);
+  $('#csv').onclick=()=>{const rows=expTable(c,res);if(!r.expHead)rows.unshift(r.exp.map(k=>expHeadLabel(r,k)));
+    download(`成績_${c.name}.csv`,rows.map(row=>row.map(csvCell).join(',')).join('\r\n'),'text/csv',true)};
+  $('#prt').onclick=()=>print();
+}
+function gradeSel(r,f,g,auto,o){return`<select class="gsel ${g||''}${o?' o':''}" data-f="${f}" aria-label="評価"><option value="">${auto?'自動 '+esc(lvl(r,auto)):'—'}</option>${LVK.map(x=>`<option value="${x}"${o&&g===x?' selected':''}>${esc(lvl(r,x))}</option>`).join('')}</select>`}
+function hyoSel(r,x){const a=[];for(let h=r.hs;h>=1;h--)a.push(h);return`<select class="gsel hyo${x.ho?' o':''}" data-f="h" aria-label="評定"><option value="">${x.hAuto?'自動 '+x.hAuto:'—'}</option>${a.map(h=>`<option value="${h}"${x.ho&&x.h===h?' selected':''}>${h}</option>`).join('')}</select>`}
+function noteTxt(c,x){const a=[];if(x.miss)a.push(`未入力${x.miss}`);if(x.near)a.push('境目');if(x.k.some(k=>k.p==null&&k.cnt))a.push('点数なしの観点あり');a.push(...new Set(x.notes));if(x.ho||x.k.some(k=>k.o))a.push('手で変更');return a.join('・')}
+const csvCell=v=>{v=String(v??'');return/[",\r\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+
+/* ---------- ルール ---------- */
+function seg(t,val,opts){return`<div class="seg" data-seg="${t}">${opts.map(([v,l])=>`<button data-val="${v}" class="${String(val)===v?'on':''}">${l}</button>`).join('')}</div>`}
+function rRule(c,v){
+  const r=c.rule,K=r.kan.length,hs=r.hs,full=S.pref.mode==='full',LV=LVK.map(g=>lvl(r,g)),LT=esc(LV.join('・'));
+  const splits=Object.keys(r.combo).filter(k=>r.combo[k].includes('/'));
+  const st=sorted(c),ex=st[0]?expRow(c,st[0],calc(c,st[0])):null;
+  const hsList=[];for(let h=hs;h>=2;h--)hsList.push(h);
+  const cutLabel=r.method==='combo'&&r.useLv?hsList.map(h=>`「${h}か${h-1}」なら${h}にする`):hsList.map(h=>`評定${h}`);
+  const lock=S.pref.lock;
+  v.innerHTML=`<div id="ruleRoot"><section class="hero"><div class="eyebrow">ルール</div><h1>評価の決め方</h1><p>学校や先生の決まりに合わせて、自由に変えられます。変えるとすぐに結果へ反映されます。最初の値は仮のものです。</p></section>
+  <section class="card" id="presetCard"><h2>評価のしかた</h2><p class="sub">よくある形から選べます。選ぶと、下の設定がまとめて置きかわります（名簿や点数はそのままです）。</p>
+    <div class="pgrid">${PRESETS.map(p=>`<button class="pcard${r.preset===p.id?' on':''}" data-preset="${p.id}"><b>${esc(p.t)}</b><small>${esc(p.d)}</small></button>`).join('')}</div>
+    ${r.preset==='custom'?'<p class="sub" style="margin:10px 0 0">今は、自分で変えた設定です。</p>':''}</section>
+  <section class="card" id="kanCard"><h2>観点</h2><p class="sub">観点は1〜5つ。左の小さな欄は、表の見出しに使う短い名前（1〜2文字）です。1つにすると、観点に分けない「点数だけ」の評価になります。</p>
+    ${r.kan.map((k,i)=>`<div class="kanrow"><span class="tag k${i}">${esc(r.ks[i])}</span><input type="text" class="ksin" data-ks="${i}" value="${esc(r.ks[i])}" maxlength="2" aria-label="短い名前"><input type="text" data-kan="${i}" value="${esc(k)}" maxlength="30" aria-label="観点の名前">${K>1?`<button class="x" data-kdel="${i}" aria-label="この観点を消す" title="この観点を消す">✕</button>`:''}</div>`).join('')}
+    ${K<5?'<button class="btn sm" data-kadd style="margin-top:8px">＋ 観点を追加</button>':''}</section>
+  <section class="card" id="abcCard"><h2>観点ごとの評価</h2>
+    <label class="chk"><input type="checkbox" data-t="useLv"${r.useLv?' checked':''}> 観点ごとに、3段階の評価（${LT}）をつける</label>
+    ${r.useLv?`<p class="sub" style="margin:12px 0 6px">表し方（例：A・B・C、◎・○・△、3・2・1）</p>
+      <div class="rgrid">${LVK.map((g,i)=>`<label>${['いちばん上','まん中','いちばん下'][i]}<input type="text" data-lv="${i}" value="${esc(r.lv[i])}" maxlength="3"></label>`).join('')}</div>
+      <p class="sub" style="margin:14px 0 6px">基準：評価材料の得点率（重みをかけた平均）で決めます。</p>
+      ${K>1?`<label class="chk"><input type="checkbox" data-t="perKan"${r.perKan?' checked':''}> 観点ごとに基準を変える</label>`:''}
+      ${r.perKan?KI(r).map(k=>`<div class="rgrid" style="margin-top:10px"><label><span class="tag k${k}">${esc(r.ks[k])}</span> ${esc(LV[0])}にする（％以上）<input type="number" data-ab="a${k}" value="${r.a[k]}" min="0" max="100" step="any"></label>
+        <label>${esc(LV[1])}にする（％以上）<input type="number" data-ab="b${k}" value="${r.b[k]}" min="0" max="100" step="any"></label></div>`).join('')
+      :`<div class="rgrid" style="margin-top:10px"><label>${esc(LV[0])}にする得点率（％以上）<input type="number" data-ab="a" value="${r.a[0]}" min="0" max="100" step="any"></label>
+        <label>${esc(LV[1])}にする得点率（％以上）<input type="number" data-ab="b" value="${r.b[0]}" min="0" max="100" step="any"></label></div>`}`
+    :'<p class="sub" style="margin:8px 0 0">観点ごとには、得点率（％）だけを出します。</p>'}
+    <div class="rgrid" style="margin-top:10px"><label>境目として知らせる幅（±％）<input type="number" data-r="border" value="${r.border}" min="0" max="20" step="any"></label></div></section>
+  <section class="card" id="hyoCard"><h2>評定</h2>
+    <div class="opt"><span>評定の段階</span>${seg('hs',String(hs),[['5','5段階'],['3','3段階'],['10','10段階'],['0','出さない']])}</div>
+    ${hs?`${r.useLv?`<div class="opt"><span>決め方</span>${seg('method',r.method,[['combo',`${LT}の組み合わせ`],['pct','総合の得点率']])}</div>`:''}
+      ${r.method==='combo'&&r.useLv?`<p class="sub" style="margin-top:10px">${K>1?`${K}つの観点の${LT}の組み合わせ（順番は問いません）ごとに決めます。`:`${LT}ごとに決めます。`}「5か4」のように選ぶと、総合の得点率で上下を決めます。</p>
+        <div class="combo">${Object.keys(r.combo).map(k=>`<label>${esc([...k].map(g=>lvl(r,g)).join(''))}<select data-combo="${k}">${hopts(hs).map(h=>`<option value="${h}"${r.combo[k]===h?' selected':''}>${hLabel(h)}</option>`).join('')}</select></label>`).join('')}</div>`
+      :`<p class="sub" style="margin-top:10px">${K>1?'観点の得点率を、下の比率で合わせた「総合の得点率」で決めます。':'得点率で決めます。'}</p>`}
+      ${r.method==='pct'||!r.useLv||splits.length?`<p class="sub" style="margin:14px 0 6px">${r.method==='combo'&&r.useLv?'迷う組み合わせのとき、上の評定にする総合の得点率':'評定の区切り'}</p>
+        <div class="rgrid">${cutLabel.map((l,i)=>`<label>${l}（％以上）<input type="number" data-pct="${i}" value="${r.pct[i]}" min="0" max="100" step="any"></label>`).join('')}</div>`:''}`
+    :'<p class="sub" style="margin:8px 0 0">評定は出さず、観点ごとの評価と得点率だけを出します。</p>'}
+    ${K>1?`<p class="sub" style="margin:14px 0 6px">総合の得点率に使う、観点の比率</p>
+      <div class="rgrid">${KI(r).map(i=>`<label><span class="tag k${i}">${esc(r.ks[i])}</span><input type="number" data-kw="${i}" value="${r.kw[i]}" min="0" step="any"></label>`).join('')}</div>`:''}
+  </section>
+  ${full?`${r.useLv&&hs?`<section class="card"><h2>独自の決まり</h2><p class="sub">例：「${esc(LV[2])}が1つでもあれば、評定は最大${Math.round(hs*.6)}」。上から順に当てはめます。手で変えた評定には効きません。</p>
+    ${r.caps.map((cp,i)=>`<div class="caprow" data-cap="${i}">観点の評価に<select data-cf="g">${LVK.map(g=>`<option value="${g}"${cp.g===g?' selected':''}>${esc(lvl(r,g))}</option>`).join('')}</select>が
+      <select data-cf="n">${KI(r).map(n=>`<option${cp.n===n+1?' selected':''}>${n+1}</option>`).join('')}</select>つ以上なら、評定は
+      <select data-cf="op"><option value="max"${cp.op==='max'?' selected':''}>最大</option><option value="min"${cp.op==='min'?' selected':''}>最低</option></select>
+      <select data-cf="h">${hsList.concat([1]).map(h=>`<option${cp.h===h?' selected':''}>${h}</option>`).join('')}</select>
+      <button class="x" data-capdel="${i}" aria-label="この決まりを消す">✕</button></div>`).join('')||'<p class="sub">まだありません。</p>'}
+    <button class="btn" data-capadd>＋ 決まりを追加</button></section>`:''}
+  <section class="card"><h2>点数の扱い</h2>
+    <div class="opt"><span>「欠」と入れた点数</span>${seg('absent',r.absent,[['skip','計算に入れない'],['zero','0点にする']])}</div>
+    <div class="opt"><span>空欄（まだ入れていない点数）</span>${seg('blank',r.blank,[['skip','計算に入れない'],['zero','0点にする']])}</div>
+    <p class="sub" style="margin:8px 0 0">「未」と入れた点数は、いつも0点です。</p>
+    <p class="sub" style="margin:14px 0 6px">${LT}で入れた評価材料の数え方（満点に対する％）</p>
+    <div class="rgrid">${LVK.map((g,i)=>`<label>${esc(LV[i])}<input type="number" data-apt="${i}" value="${r.abcPt[i]}" min="0" max="100" step="any"></label>`).join('')}</div></section>
+  <section class="card"><h2>書き出しの形</h2><p class="sub">結果の「表をコピー」とCSVで、この順番・この形で書き出します。校務システムやExcelの列に合わせてください。</p>
+    <div class="chips">${r.exp.map((k,i)=>`<span class="chip">${esc(expHeadLabel(r,k))}<button data-mv="${i}" data-d="-1" aria-label="左へ"${i===0?' disabled':''}>‹</button><button data-mv="${i}" data-d="1" aria-label="右へ"${i===r.exp.length-1?' disabled':''}>›</button><button data-exdel="${i}" aria-label="外す"${r.exp.length===1?' disabled':''}>✕</button></span>`).join('')}</div>
+    ${expKeys(r).filter(k=>!r.exp.includes(k)).length?`<div class="row" style="margin-top:8px">${expKeys(r).filter(k=>!r.exp.includes(k)).map(k=>`<button class="btn sm" data-exadd="${k}">＋ ${esc(expHeadLabel(r,k))}</button>`).join('')}</div>`:''}
+    ${r.useLv?`<div class="opt" style="margin-top:12px"><span>評価の書き方</span>${seg('abcAs',r.abcAs,[['letter',LT],['num','3・2・1']])}</div>`:''}
+    <label class="chk" style="margin-top:8px"><input type="checkbox" data-t="expHead"${r.expHead?' checked':''}> コピーするとき、1行目に見出しを入れる</label>
+    ${ex?`<p class="sub" style="margin:10px 0 0">1人目の例：<code>${esc(ex.join('　|　'))}</code></p>`:''}</section>
+  <section class="card"><h2>ルールの保存と共有</h2><p class="sub">ルールをファイルにすると、ほかのクラスやほかの先生と同じ決まりを使えます。名簿や点数は入りません。</p>
+    <div class="row"><button class="btn" id="rfSave">ルールをファイルに保存</button><button class="btn" id="rfLoad">ファイルからルールを読み込む</button>${S.classes.length>1?'<button class="btn" id="ruleAll">このルールをほかのクラスにも使う</button>':''}</div></section>
+  <section class="card"><h2>画面のロック（この端末のすべてのクラス）</h2><p class="sub">成績まとめを開くとき、暗証番号を聞きます。しばらく操作しないときも自動でロックします。ほかの人にのぞかれないための鍵で、データそのものを暗号化するものではありません。バックアップのファイルには鍵はかかりません。</p>
+    ${lock?`<div class="opt"><span>自動でロックするまで</span><select id="lkIdle" class="dsel">${[[5,'5分'],[10,'10分'],[30,'30分'],[0,'自動ではロックしない']].map(([m,l])=>`<option value="${m}"${lock.idle===m?' selected':''}>${l}</option>`).join('')}</select></div>
+      <div class="row" style="margin-top:8px"><button class="btn" id="lkNow">今すぐロック</button><button class="btn danger" id="lkOff">ロックをやめる</button></div>`
+    :`<div class="rgrid"><label>暗証番号（4〜8けたの数字）<input type="password" id="lkP1" inputmode="numeric" maxlength="8" autocomplete="new-password"></label><label>もう一度<input type="password" id="lkP2" inputmode="numeric" maxlength="8" autocomplete="new-password"></label></div>
+      <div class="row" style="margin-top:10px"><button class="btn" id="lkSet">ロックを設定する</button></div>`}</section>`
+  :`<section class="card" id="advCard"><h2>もっと細かく決めたいとき</h2><p class="sub">「${esc(LV[2])}が1つでもあれば評定は最大3」のような独自の決まり、「欠」や空欄の扱い、校務システムに合わせた書き出しの形、ルールの共有、画面のロック、所見の下書き、個人票などは「すべての機能」で使えます。</p>
+    <button class="btn" id="toFull">すべての機能を表示する</button></section>`}
+  ${dataCard()}</div>`;
+  const root=$('#ruleRoot'),num=(x,def)=>{const n=parseFloat(x);return Number.isFinite(n)?n:def};
+  const commit=(re,custom)=>{c.rule=normRule(custom?{...c.rule,preset:'custom'}:c.rule);save();if(re)reDraw();else toast('保存しました')};
+  root.addEventListener('change',e=>{const t=e.target,d=t.dataset,r=c.rule;
+    if(d.kan!=null){const v=t.value.trim(),i=+d.kan,old=r.kan[i];if(v){if(r.ks[i]===[...old][0])r.ks[i]='';r.kan[i]=v}return commit(true,1)}
+    if(d.ks!=null){r.ks[+d.ks]=t.value.trim();return commit(true,1)}
+    if(d.lv!=null){r.lv[+d.lv]=t.value.trim();return commit(true,1)}
+    if(d.ab){const key=d.ab[0],val=num(t.value,null);if(val==null)return reDraw();if(d.ab.length===1)r[key]=r[key].map(()=>val);else r[key][+d.ab[1]]=val;
+      commit(false,1);if(c.rule.b.some((b,i)=>b>c.rule.a[i]))toast(`${lvl(c.rule,'B')}の基準が${lvl(c.rule,'A')}より高くなっています`);return}
+    if(d.r){r[d.r]=num(t.value,r[d.r]);return commit(false,1)}
+    if(d.combo){r.combo[d.combo]=t.value;return commit(true,1)}
+    if(d.pct!=null){r.pct[+d.pct]=num(t.value,r.pct[+d.pct]);return commit(false,1)}
+    if(d.kw!=null){r.kw[+d.kw]=Math.max(0,num(t.value,1));return commit(false,1)}
+    if(d.apt!=null){r.abcPt[+d.apt]=Math.min(100,Math.max(0,num(t.value,r.abcPt[+d.apt])));return commit(false,1)}
+    if(d.cf){const cp=r.caps[+t.closest('[data-cap]').dataset.cap];cp[d.cf]=d.cf==='g'||d.cf==='op'?t.value:+t.value;return commit(false,1)}
+    if(d.t==='perKan'){r.perKan=t.checked;if(!t.checked){r.a=r.a.map(()=>r.a[0]);r.b=r.b.map(()=>r.b[0])}return commit(true,1)}
+    if(d.t==='useLv'){r.useLv=t.checked;r.exp=null;return commit(true,1)}
+    if(d.t==='expHead'){r.expHead=t.checked;return commit(true)}
+  });
+  root.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset,sg=b.closest('[data-seg]'),r=c.rule;
+    if(d.preset){applyPreset(c,d.preset);return}
+    if(sg&&d.val!=null){const key=sg.dataset.seg;
+      if(key==='hs'){if(+d.val===r.hs)return;const hadH=clearHOvr(c);r.hs=+d.val;r.pct=null;r.combo=null;r.exp=null;commit(true,1);if(hadH)toast('評定の段階を変えたので、手で変えた評定は自動に戻しました');return}
+      r[key]=d.val;return commit(true,['method','absent','blank'].includes(key))}
+    if('kadd' in d){r.kan.push('観点'+(r.kan.length+1));r.ks.push('');r.combo=null;r.exp=null;commit(true,1);toast('観点を追加しました。名前を書きかえてください');return}
+    if(d.kdel!=null){delKan(c,+d.kdel);return}
+    if('capadd' in d){r.caps.push({g:'C',n:1,op:'max',h:Math.max(1,Math.round(r.hs*.6))});return commit(true,1)}
+    if(d.capdel!=null){r.caps.splice(+d.capdel,1);return commit(true,1)}
+    if(d.mv!=null){const i=+d.mv,j=i+(+d.d);if(j<0||j>=r.exp.length)return;[r.exp[i],r.exp[j]]=[r.exp[j],r.exp[i]];return commit(true)}
+    if(d.exdel!=null){if(r.exp.length>1)r.exp.splice(+d.exdel,1);return commit(true)}
+    if(d.exadd){r.exp.push(d.exadd);return commit(true)}
+  });
+  $('#toFull')&&($('#toFull').onclick=()=>{S.pref.mode='full';save();render();toast('すべての機能を表示しました。「？」からいつでも戻せます')});
+  $('#rfSave')&&($('#rfSave').onclick=()=>{download(`評価ルール_${c.name}.json`,JSON.stringify({app:'seiseki-matome-rule',v:2,rule:c.rule},null,1),'application/json');toast('ルールを保存しました')});
+  $('#rfLoad')&&($('#rfLoad').onclick=()=>pickFile(d=>{if(!d||d.app!=='seiseki-matome-rule'||!d.rule){toast('評価ルールのファイルではないようです');return}
+    if(!confirm(`「${c.name}」のルールを、ファイルの内容で置き換えます。よろしいですか？`))return;const nr=normRule(d.rule);c.items.forEach(it=>{it.k=Math.min(it.k,nr.kan.length-1)});c.rule=nr;save();render();toast('ルールを読み込みました')}));
+  $('#ruleAll')&&($('#ruleAll').onclick=()=>{if(!confirm('ほかのすべてのクラスのルールを、このクラスと同じにします。よろしいですか？'))return;
+    S.classes.forEach(k=>{if(k!==c){k.rule=normRule(JSON.parse(JSON.stringify(c.rule)));k.items.forEach(it=>{it.k=Math.min(it.k,k.rule.kan.length-1)})}});save();toast('ほかのクラスにも反映しました')});
+  if(full)bindLockRule();
+  bindDataCard(c);
+}
+function clearHOvr(c){let n=0;for(const [sid,o] of Object.entries(c.ovr)){if('h' in o){delete o.h;n++}if(!Object.keys(o).length)delete c.ovr[sid]}return n}
+function applyPreset(c,id){const p=PRESETS.find(x=>x.id===id),nr=presetRule(id),K=nr.kan.length,over=c.items.filter(it=>it.k>=K);
+  if(!confirm(`評価のしかたを「${p.t}」にします。観点・基準・評定の決め方がまとめて置きかわります（名簿や点数はそのまま）。${over.length?`観点が減るため、評価材料${over.length}つは「${nr.kan[K-1]}」に移します。`:''}よろしいですか？（⌘Z で戻せます）`))return;
+  over.forEach(it=>{it.k=K-1});if(nr.hs!==c.rule.hs)clearHOvr(c);Object.values(c.ovr).forEach(o=>Object.keys(o).forEach(k=>{if(k[0]==='k'&&+k.slice(1)>=K)delete o[k]}));
+  nr.expHead=c.rule.expHead;nr.abcAs=c.rule.abcAs;nr.absent=c.rule.absent;nr.blank=c.rule.blank;
+  c.rule=normRule(nr);save();reDraw();toast(`「${p.t}」にしました`)}
+function delKan(c,i){const r=c.rule,its=c.items.filter(it=>it.k===i),to=i===0?1:i-1;
+  if(!confirm(`観点「${r.kan[i]}」を消します。${its.length?`この観点の評価材料${its.length}つは「${r.kan[to]}」に移します。`:''}手で変えた観点の評価は消えます。よろしいですか？（⌘Z で戻せます）`))return;
+  c.items.forEach(it=>{if(it.k===i)it.k=to;if(it.k>i)it.k--});
+  Object.values(c.ovr).forEach(o=>Object.keys(o).forEach(k=>{if(k[0]==='k')delete o[k]}));
+  ['kan','ks','a','b','kw'].forEach(f=>r[f].splice(i,1));r.combo=null;r.exp=null;
+  c.rule=normRule({...r,preset:'custom'});save();reDraw();toast('観点を消しました')}
+
+/* ---------- 学年のまとめ ---------- */
+function rYearRoster(c,v){
+  const st=sorted(c);
+  v.innerHTML=`<section class="hero"><div class="eyebrow">名簿 ・ 学年のまとめ</div><h1>${esc(c.name)}</h1>${stepper(c,'roster')}<p>学期のクラスの名簿から、自動で作ります。同じ名前の生徒は1人にまとめます。</p></section>
+  <section class="card"><h2>${st.length}人</h2>
+    ${st.length?`<table class="list"><tbody>${st.map(s=>`<tr data-sid="${s.id}"><td class="num" style="padding-left:10px;color:var(--sub)">${s.num??''}</td><td>${esc(s.name)}</td><td style="width:40px"><button class="x" data-ex aria-label="学年のまとめから外す" title="学年のまとめから外す">✕</button></td></tr>`).join('')}</tbody></table>`
+    :`<p class="empty">「学期」で、合わせる学期のクラスを選んでください。</p><div class="row"><button class="btn pri" data-go="grid">学期を選ぶ</button></div>`}</section>
+  ${c.excl.length?`<section class="card"><h2>外した生徒</h2><p class="sub">転出した生徒などです。↩ で戻せます。</p><div class="chips">${c.excl.map((n,i)=>`<span class="chip">${esc(n)}<button data-unex="${i}" aria-label="戻す">↩</button></span>`).join('')}</div></section>`:''}`;
+  bindGo(v);
+  v.querySelectorAll('[data-ex]').forEach(b=>b.onclick=()=>{const s=c.students.find(x=>x.id===b.closest('tr').dataset.sid);if(!s)return;c.excl.push(nn(s.name));save();render()});
+  v.querySelectorAll('[data-unex]').forEach(b=>b.onclick=()=>{c.excl.splice(+b.dataset.unex,1);save();render()});
+}
+function rTerms(c,v){
+  const others=S.classes.filter(k=>k!==c&&k.kind!=='year'),src=new Map(c.src.map(x=>[x.id,x.w])),use=srcClasses(c),st=sorted(c);
+  v.innerHTML=`<div id="termRoot"><section class="hero"><div class="eyebrow">学期 ・ 学年のまとめ</div><h1>${esc(c.name)}</h1>${stepper(c,'grid')}<p>合わせる学期のクラスを選び、重みを決めます。観点ごとの得点率を重みで平均して、評価と評定を出します（基準は「ルール」で決めます）。</p></section>
+  <section class="card"><h2>合わせる学期</h2>
+    ${others.length?others.map(k=>`<div class="opt"><label class="chk"><input type="checkbox" data-src="${k.id}"${src.has(k.id)?' checked':''}> ${esc(k.name)}（${k.students.length}人）</label>
+      <label class="chk" style="color:var(--sub)">重み <input type="number" data-sw="${k.id}" value="${src.get(k.id)??1}" min="0.1" step="0.5" style="width:84px;height:auto;padding:5px 8px;margin:0"${src.has(k.id)?'':' disabled'}></label></div>`).join('')
+    :'<p class="sub">ほかのクラスがまだありません。先に学期ごとのクラス（例：2年1組 数学 1学期）を作ってください。</p>'}
+    <p class="sub" style="margin-top:8px">名前が同じ生徒を、同じ人として合わせます。学期の中で手で変えたA・B・Cは、ここの計算には入りません（得点率を使うため）。結果の画面で、手で変えられます。</p></section>
+  ${use.length&&st.length?`<section class="card"><h2>学期ごとの評価</h2><div class="scroll"><table class="restable"><thead><tr><th style="text-align:left">番号・名前</th>${use.map(u=>`<th>${esc(u.c.name)}<br><span class="pc">重み${u.w}</span></th>`).join('')}</tr></thead>
+    <tbody>${st.map(s=>`<tr><td class="n"><span class="pc">${s.num??''}</span> ${esc(s.name)}</td>${use.map(u=>{const ss=findStu(u.c,s.name);if(!ss)return'<td class="pc">—</td>';const x=calc(u.c,ss);
+      return`<td>${u.c.rule.useLv?`<span class="lt">${x.k.map(k=>esc(lvl(u.c.rule,k.g)||'－')).join('')}</span> `:`<span class="pc">${r1(x.p)}%</span> `}<b>${x.h??''}</b></td>`}).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="sub" style="margin:8px 0 0">左から${c.rule.ks.map(esc).join('・')}の評価と、その学期の評定です。</p></section>`:''}
+  ${use.length?'<div class="row" style="justify-content:flex-end;margin-top:4px"><button class="btn pri" data-go="result">結果を見る →</button></div>':''}</div>`;bindGo(v);
+  $('#termRoot').addEventListener('change',e=>{const t=e.target;
+    if(t.dataset.src){if(t.checked)c.src.push({id:t.dataset.src,w:1});else c.src=c.src.filter(x=>x.id!==t.dataset.src);c.src.sort((a,b)=>S.classes.findIndex(k=>k.id===a.id)-S.classes.findIndex(k=>k.id===b.id));
+      save();render()}
+    else if(t.dataset.sw){const x=c.src.find(y=>y.id===t.dataset.sw),w=+t.value;if(x&&w>0){x.w=w;save();render()}else toast('重みは0より大きい数にしてください')}});
+}
+
+/* ---------- 所見 ---------- */
+function draftCm(c,x,i){const r=c.rule;if(!r.useLv)return'';
+  return KI(r).map(k=>{const g=x.k[k].g;if(!g)return'';const L=bankOf(r.kan[k])[LVK.indexOf(g)].map(t=>t.trim()).filter(Boolean);return L.length?L[(i+k)%L.length].replace(/\{観点\}/g,r.kan[k]):''}).filter(Boolean).join('')}
+function rComment(c,v){
+  const st=sorted(c),r=c.rule,LT=esc(lvTxt(r));
+  if(!st.length){v.innerHTML=`<section class="card empty"><p>先に名簿を入れてください。</p><button class="btn pri" data-go="roster">名簿へ</button></section>`;bindGo(v);return}
+  const res=st.map(s=>({s,x:calc(c,s)})),filled=res.filter(o=>(c.cm[o.s.id]||'').trim()).length;
+  v.innerHTML=`<div id="cmRoot"><section class="hero"><div class="eyebrow">所見</div><h1>${esc(c.name)}</h1><p>${r.useLv?`観点の評価（${LT}）に合わせて、下の文例から下書きを作ります。文例は自由に書きかえられます。下書きは必ず読んで直してください。`:'観点ごとの評価（A・B・Cなど）を使わない設定なので、下書きは作れません。所見は直接書きこめます。'}</p>
+    <div class="row noprint"><button class="btn pri go" id="cmFill">空欄の人だけ下書き</button><button class="btn" id="cmAll">全員を下書きし直す</button><button class="btn" id="cmCopy">所見をコピー（番号順）</button></div>
+    <div class="warnline"><span class="pill">${filled}/${st.length}人 入力済み</span></div></section>
+  <section class="card">${res.map(({s,x})=>`<div class="cmrow" data-sid="${s.id}"><div><b><span class="pc">${s.num??''}</span> ${esc(s.name)}</b>
+      <div class="ev">${x.k.map((k,i)=>`<span class="g ${k.g||''}">${esc(KAN_SHORT[i])} ${r.useLv?esc(lvl(r,k.g)||'－'):r1(k.p)+'%'}</span>`).join('')}${r.hs?`<span class="g">評定 ${x.h??'－'}</span>`:''}</div></div>
+    <div><textarea rows="3" data-cm aria-label="${esc(s.name)} の所見">${esc(c.cm[s.id]||'')}</textarea><span class="cnt">${(c.cm[s.id]||'').length}字</span></div></div>`).join('')}</section>
+  ${r.useLv?`<section class="card noprint" id="bankCard"><h2>文例</h2><p class="sub">1行に1つ書きます。同じ評価の生徒が続いても同じ文にならないよう、順番に使います。「{観点}」と書くと、観点の名前に置きかわります。文例は観点の名前ごとに、すべてのクラスで共通です。最初の文例は仮のものです。</p>
+    ${KI(r).map(k=>`<h3 class="bk"><span class="tag k${k}">${esc(KAN_SHORT[k])}</span> ${esc(r.kan[k])}</h3><div class="rgrid bank">${LVK.map((g,gi)=>`<label>${esc(lvl(r,g))}のとき<textarea rows="4" data-bk="${k}:${gi}">${esc(bankOf(r.kan[k])[gi].join('\n'))}</textarea></label>`).join('')}</div>`).join('')}
+    <div class="row" style="margin-top:12px"><button class="btn" id="bkReset">文例を最初に戻す</button></div></section>`:''}</div>`;
+  const fill=all=>{let n=0;res.forEach(({s,x},i)=>{if(!all&&(c.cm[s.id]||'').trim())return;const t=draftCm(c,x,i);if(t){c.cm[s.id]=t;n++}});save();const y=scrollY;render();scrollTo(0,y);toast(n?`${n}人分の下書きを作りました`:'下書きを作れる生徒はいませんでした（A・B・Cが出ていないか、文例が空です）')};
+  $('#cmFill').onclick=()=>{if(!r.useLv){toast('観点ごとの評価を使う設定のときに、下書きを作れます');return}fill(false)};
+  $('#cmAll').onclick=()=>{if(!r.useLv){toast('観点ごとの評価を使う設定のときに、下書きを作れます');return}if(filled&&!confirm(`入力済みの${filled}人分も、下書きで置きかえます。よろしいですか？（⌘Z で戻せます）`))return;fill(true)};
+  $('#cmCopy').onclick=()=>copyText(st.map(s=>(c.cm[s.id]||'').replace(/\s*\n\s*/g,'')).join('\n'));
+  $('#cmRoot').addEventListener('input',e=>{const t=e.target;
+    if('cm' in t.dataset){const sid=t.closest('[data-sid]').dataset.sid;const val=t.value;if(val)c.cm[sid]=val;else delete c.cm[sid];t.nextElementSibling.textContent=val.length+'字';save()}
+    else if(t.dataset.bk){const [k,g]=t.dataset.bk.split(':').map(Number);bankOf(r.kan[k])[g]=t.value.split('\n');save()}});
+  $('#bkReset')&&($('#bkReset').onclick=()=>{if(!confirm('文例を最初のものに戻します。書きかえた文例は消えます。よろしいですか？'))return;S.pref.bank=normPref({}).bank;save();render();toast('文例を最初に戻しました')});
+}
+
+/* ---------- 資料 ---------- */
+const mean=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+const median=a=>{if(!a.length)return null;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+const sdev=a=>{const m=mean(a);return a.length?Math.sqrt(mean(a.map(x=>(x-m)**2))):null};
+const pct=(n,d)=>d?(Math.round(n/d*1000)/10)+'%':'—';
+const fmt=n=>typeof n==='number'?String(Math.round(n*10)/10):n;
+const SUBS=[['miss','未提出・欠席'],['stat','会議資料'],['cmp','学期比較'],['slip','個人票']];
+function rDocs(c,v){
+  const sub=SUBS.some(x=>x[0]===S.sub)?S.sub:'miss',st=sorted(c);
+  v.innerHTML=`<section class="hero${sub==='slip'?' noprint':''}"><div class="eyebrow">資料</div><h1>${esc(c.name)}</h1>
+    <p>${({miss:'出していない提出物や欠席を、まとめて確かめられます。',stat:'成績会議に使える、平均や分布の一覧です。',cmp:'前の学期のクラスと比べて、評価が大きく変わった生徒に印をつけます。',slip:'1人1枚の成績票です。面談や返却に使えます。'})[sub]}</p>
+    <div class="seg noprint" id="subs">${SUBS.map(([k,l])=>`<button data-sub="${k}" class="${k===sub?'on':''}">${l}</button>`).join('')}</div></section><div id="docBody"></div>`;
+  $('#subs').onclick=e=>{const b=e.target.closest('[data-sub]');if(!b)return;S.sub=b.dataset.sub;save();render()};
+  const body=$('#docBody');
+  if(!st.length){body.innerHTML=`<section class="card empty"><p>先に名簿を入れてください。</p><button class="btn pri" data-go="roster">名簿へ</button></section>`;bindGo(v);return}
+  ({miss:dMiss,stat:dStat,cmp:dCmp,slip:dSlip})[sub](c,body,st);
+}
+const reDraw=()=>{const y=scrollY;render();scrollTo(0,y)};
+function dMiss(c,b,st){
+  const P=S.pref.miss,L={u:'未提出',k:'欠',b:'未入力'};
+  if(c.kind==='year'){b.innerHTML='<section class="card empty"><p>学年のまとめでは使えません。それぞれの学期のクラスで確かめてください。</p></section>';return}
+  const hits=[];
+  for(const it of c.items)for(const s of st){const v=c.sc[it.id]?.[s.id];if(it.rt&&typeof c.rt[it.id]?.[s.id]==='number')continue;
+    const t=v==='未'||(it.t==='ox'&&v===0)?'u':v==='欠'?'k':v===undefined?'b':null;if(t&&P[t])hits.push({s,it,t})}
+  const byItem=P.by==='item';
+  const groups=byItem?c.items.map(it=>({key:it.name,k:it.k,list:hits.filter(h=>h.it===it)})).filter(g=>g.list.length)
+    :st.map(s=>({key:`${s.num??''} ${s.name}`,list:hits.filter(h=>h.s===s)})).filter(g=>g.list.length);
+  const lab=h=>byItem?`${h.s.num??''} ${h.s.name}`:h.it.name;
+  b.innerHTML=`<section class="card noprint"><div class="opt"><span>表示するもの</span><span class="row">${['u','k','b'].map(t=>`<label class="chk"><input type="checkbox" data-mt="${t}"${P[t]?' checked':''}> ${L[t]}${t==='u'?'（未）':t==='b'?'（空欄）':''}</label>`).join('')}</span></div>
+    <div class="opt"><span>まとめ方</span>${seg('mby',P.by,[['stu','生徒ごと'],['item','評価材料ごと']])}</div>
+    <div class="row" style="margin-top:8px"><button class="btn" id="mCopy"${groups.length?'':' disabled'}>一覧をコピー</button><button class="btn" id="mPrt">印刷</button></div>
+    <p class="sub" style="margin:8px 0 0">再テストの欄に点数が入っているものは、出したものとして数えません。</p></section>
+  <section class="card"><h2>${groups.length?`${byItem?groups.length+'つの評価材料':groups.length+'人'} ・ ${hits.length}件`:'当てはまるものはありません'}</h2>
+    ${groups.map(g=>`<div class="mrow"><b>${byItem?`<span class="tag k${g.k}">${esc(KAN_SHORT[g.k])}</span> `:''}${esc(g.key)}</b><div class="mchips">${g.list.map(h=>`<span class="mchip ${h.t}">${esc(lab(h))}（${L[h.t]}）</span>`).join('')}</div></div>`).join('')}</section>`;
+  b.querySelectorAll('[data-mt]').forEach(x=>x.onchange=()=>{P[x.dataset.mt]=x.checked;save();reDraw()});
+  b.querySelector('[data-seg=mby]').onclick=e=>{const x=e.target.closest('[data-val]');if(!x)return;P.by=x.dataset.val;save();reDraw()};
+  $('#mCopy').onclick=()=>copyText(groups.map(g=>`${g.key}：${g.list.map(h=>`${lab(h)}（${L[h.t]}）`).join('、')}`).join('\n'));
+  $('#mPrt').onclick=()=>print();
+}
+function dStat(c,b,st){
+  const r=c.rule,res=st.map(s=>({s,x:calc(c,s)})),hs=res.map(o=>o.x.h).filter(h=>h!=null),HL=[];for(let h=r.hs;h>=1;h--)HL.push(h);
+  const dist=HL.map(h=>hs.filter(x=>x===h).length);
+  const kan=KI(r).map(k=>{const ps=res.map(o=>o.x.k[k].p).filter(p=>p!=null);return{avg:mean(ps),n:LVK.map(g=>res.filter(o=>o.x.k[k].g===g).length),all:res.filter(o=>o.x.k[k].g).length}});
+  const tot=res.map(o=>o.x.p).filter(p=>p!=null),bins=Array(10).fill(0);tot.forEach(p=>bins[Math.min(9,Math.floor(p/10))]++);const mb=Math.max(1,...bins);
+  const rows=c.items.map(it=>{const a=st.map(s=>c.sc[it.id]?.[s.id]).filter(v=>v!==undefined&&v!=='欠').map(v=>v==='未'?0:toPts(c,it,v)),m=mean(a),pt=!it.t,D='—';
+    return{it,cells:[pt?it.max:it.t==='abc'?lvTxt(r):'○×',a.length,pt?fmt(m)??D:D,m==null?D:fmt(m/it.max*100)+'%',pt&&a.length?fmt(Math.max(...a)):D,pt&&a.length?fmt(Math.min(...a)):D,pt?fmt(median(a))??D:D,pt&&a.length?fmt(sdev(a)):D]}});
+  const IH=['満点','人数','平均','得点率','最高','最低','中央値','標準偏差'];
+  b.innerHTML=`<div class="stats">
+    ${r.hs?`<section class="card"><h2>評定</h2><p class="bignum">${hs.length?fmt(mean(hs)):'—'}<small>平均（${hs.length}人）</small></p>
+      <div class="scroll"><table class="restable"><thead><tr><th>評定</th>${HL.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody><tr><td class="pc">人数</td>${dist.map(n=>`<td>${n}</td>`).join('')}</tr><tr><td class="pc">割合</td>${dist.map(n=>`<td class="pc">${pct(n,hs.length)}</td>`).join('')}</tr></tbody></table></div></section>`:''}
+    <section class="card"><h2>総合の得点率の分布</h2><div class="hist">${bins.map((n,i)=>`<div><b>${n||''}</b><i style="height:${n/mb*100}%"></i>${i*10}</div>`).join('')}</div><p class="sub" style="margin:6px 0 0">10％ごと（例：「70」は70％以上80％未満）</p></section>
+  </div>
+  <section class="card"><h2>観点ごと</h2><div class="scroll"><table class="restable"><thead><tr><th style="text-align:left">観点</th><th>平均の得点率</th>${r.useLv?LVK.map(g=>`<th>${esc(lvl(r,g))}</th>`).join(''):''}</tr></thead>
+    <tbody>${kan.map((k,i)=>`<tr><td class="l"><span class="tag k${i}">${esc(KAN_SHORT[i])}</span> ${esc(r.kan[i])}</td><td>${k.avg==null?'—':fmt(k.avg)+'%'}</td>${r.useLv?k.n.map(n=>`<td>${n}人 <span class="pc">${pct(n,k.all)}</span></td>`).join(''):''}</tr>`).join('')}</tbody></table></div></section>
+  ${rows.length?`<section class="card"><h2>評価材料ごと</h2><div class="row noprint" style="margin-bottom:8px"><button class="btn" id="sCopy">表をコピー</button><button class="btn" id="sPrt">印刷</button></div>
+    <div class="scroll"><table class="restable"><thead><tr><th style="text-align:left">評価材料</th>${IH.map(h=>`<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${rows.map(o=>`<tr><td class="l"><span class="tag k${o.it.k}">${esc(KAN_SHORT[o.it.k])}</span> ${esc(o.it.name)}</td>${o.cells.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="sub" style="margin:8px 0 0">元の点で計算しています（「未」は0点、「欠」と空欄は入れていません。再テストの点は入りません）。</p></section>`
+  :`<section class="card"><div class="row"><button class="btn" id="sPrt">印刷</button></div></section>`}`;
+  $('#sCopy')&&($('#sCopy').onclick=()=>copyText([['評価材料','観点',...IH],...rows.map(o=>[o.it.name,KAN_SHORT[o.it.k],...o.cells])].map(x=>x.join('\t')).join('\n')));
+  $('#sPrt').onclick=()=>print();
+}
+function dCmp(c,b,st){
+  const P=S.pref.chg,others=S.classes.filter(k=>k!==c),pc=others.find(k=>k.id===c.cmp)||null;
+  const selHtml=`<label class="field">比べるクラス（前の学期など）<select id="cmpSel" class="dsel" style="display:block;width:100%;max-width:420px;margin-top:4px"><option value="">選んでください</option>${others.map(k=>`<option value="${k.id}"${k===pc?' selected':''}>${esc(k.name)}</option>`).join('')}</select></label>`;
+  if(!pc){b.innerHTML=`<section class="card">${others.length?selHtml:'<p class="sub">比べるクラスがありません。学期ごとにクラスを作ると、ここで比べられます。</p>'}</section>`;bindCmpSel(c);return}
+  const V=GV;
+  const rows=st.map(s=>{const ps=findStu(pc,s.name);if(!ps)return{s,none:true};const x=calc(c,s),y=calc(pc,ps);
+    const dh=x.h!=null&&y.h!=null?x.h-y.h:null,dk=x.k.map((k,i)=>k.g&&y.k[i].g?V[k.g]-V[y.k[i].g]:null);
+    const flag=(dh!=null&&Math.abs(dh)>=P.h)||(P.kan>0&&dk.some(d=>d!=null&&Math.abs(d)>=P.kan));return{s,x,y,dh,dk,flag}});
+  const m=rows.filter(o=>!o.none),fl=m.filter(o=>o.flag),none=rows.filter(o=>o.none),show=P.only?fl:m;
+  const lt=(z,o,cur)=>`<span class="lt">${z.k.map((k,i)=>`<span class="${cur&&P.kan>0&&o.dk[i]!=null&&Math.abs(o.dk[i])>=P.kan?(o.dk[i]>0?'up chg':'down chg'):''}">${esc(lvl((cur?c:pc).rule,k.g)||'－')}</span>`).join('')}</span>`;
+  const arrow=d=>d==null?'<span class="pc">—</span>':d>0?`<span class="up">↑${d}</span>`:d<0?`<span class="down">↓${-d}</span>`:'<span class="pc">→</span>';
+  b.innerHTML=`<section class="card noprint">${selHtml}
+    <div class="opt"><span>評定がこれだけ変わったら印をつける</span><select class="dsel" data-cg="h">${[1,2,3].map(n=>`<option value="${n}"${P.h===n?' selected':''}>${n}以上</option>`).join('')}</select></div>
+    <div class="opt"><span>観点のA・B・Cの変化</span><select class="dsel" data-cg="kan">${[[0,'印をつけない'],[1,'1段階でも変わったら'],[2,'2段階（AとC）変わったら']].map(([n,l])=>`<option value="${n}"${P.kan===n?' selected':''}>${l}</option>`).join('')}</select></div>
+    <label class="chk" style="margin-top:6px"><input type="checkbox" id="cgOnly"${P.only?' checked':''}> 印のついた生徒だけ表示する</label>
+    <div class="row" style="margin-top:10px"><button class="btn" id="cgCopy">表をコピー</button><button class="btn" id="cgPrt">印刷</button></div></section>
+  <section class="card"><h2>「${esc(pc.name)}」と比べて</h2>
+    <div class="warnline" style="margin-top:6px"><span class="pill${fl.length?' w':''}">印：${fl.length}人</span><span class="pill">評定が上がった：${m.filter(o=>o.dh>0).length}人</span><span class="pill">下がった：${m.filter(o=>o.dh<0).length}人</span>${none.length?`<span class="pill">前のクラスに名前なし：${none.length}人</span>`:''}</div>
+    ${show.length?`<div class="scroll"><table class="restable"><thead><tr><th style="text-align:left">番号・名前</th><th>前（${c.rule.ks.map(esc).join('')}・評定）</th><th>今（${c.rule.ks.map(esc).join('')}・評定）</th><th>評定の変化</th></tr></thead>
+    <tbody>${show.map(o=>`<tr class="${o.flag?'flag':''}"><td class="n"><span class="pc">${o.s.num??''}</span> ${esc(o.s.name)}</td><td>${lt(o.y,o,false)} ${o.y.h??'－'}</td><td>${lt(o.x,o,true)} <b>${o.x.h??'－'}</b></td><td>${arrow(o.dh)}</td></tr>`).join('')}</tbody></table></div>`
+    :'<p class="sub">表示する生徒はいません。</p>'}
+    ${none.length?`<p class="sub" style="margin:10px 0 0">前のクラスに同じ名前がない生徒：${none.map(o=>esc(o.s.name)).join('、')}</p>`:''}</section>`;
+  bindCmpSel(c);
+  b.querySelectorAll('[data-cg]').forEach(x=>x.onchange=()=>{P[x.dataset.cg]=+x.value;save();reDraw()});
+  $('#cgOnly').onchange=e=>{P.only=e.target.checked;save();reDraw()};
+  $('#cgCopy').onclick=()=>copyText([['番号','名前','前の評価','前の評定','今の評価','今の評定','変化','印'],...show.map(o=>[o.s.num??'',o.s.name,o.y.k.map(k=>k.g||'－').join(''),o.y.h??'',o.x.k.map(k=>k.g||'－').join(''),o.x.h??'',o.dh??'',o.flag?'★':''])].map(x=>x.join('\t')).join('\n'));
+  $('#cgPrt').onclick=()=>print();
+}
+function bindCmpSel(c){const s=$('#cmpSel');if(s)s.onchange=()=>{if(s.value)c.cmp=s.value;else delete c.cmp;save();reDraw()}}
+function dSlip(c,b,st){
+  const P=S.pref.slip,r=c.rule,res=st.map(s=>({s,x:calc(c,s)})),yr=c.kind==='year';
+  const kavg=KI(r).map(k=>mean(res.map(o=>o.x.k[k].p).filter(p=>p!=null)));
+  const num=v=>typeof v==='number'||v==='未';
+  const iavg=new Map(c.items.map(it=>[it.id,mean(st.map(s=>eff(c,it,s.id)).filter(v=>v!==undefined&&v!=='欠').map(v=>v==='未'?0:toPts(c,it,v)))]));
+  const d=new Date(),today=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日`;
+  const show=(it,v)=>v===undefined?'—':v==='欠'?'欠':v==='未'?'未提出':it.t?dispVal(c,it,v):fmt(v);
+  const slip=({s,x})=>`<article class="slip" data-sid="${s.id}">
+    <div class="sh"><div><div class="stt">${esc(P.title||'成績のお知らせ')}</div><div class="scl">${esc(c.name)}</div></div><div class="snm">${s.num??''}　${esc(s.name)}</div></div>
+    <h4>観点ごとの得点率${P.avg?'（｜はクラスの平均）':''}</h4>
+    ${x.k.map((k,i)=>`<div class="kbar"><span><span class="tag k${i}">${esc(KAN_SHORT[i])}</span> ${esc(r.kan[i])}</span><span class="tr"><i style="width:${Math.max(0,Math.min(100,k.p??0))}%"></i>${P.avg&&kavg[i]!=null?`<u style="left:${kavg[i]}%"></u>`:''}</span><span class="pc">${k.p==null?'—':r1(k.p)+'%'}</span><b class="${P.abc&&r.useLv?k.g||'':''}">${P.abc&&r.useLv?esc(lvl(r,k.g)||'－'):''}</b></div>`).join('')}
+    ${P.items&&!yr&&c.items.length?`<h4>評価材料ごとの点数</h4><table><thead><tr><th>評価材料</th><th>点数</th><th>満点</th>${P.avg?'<th>クラス平均</th>':''}</tr></thead><tbody>
+      ${KI(r).flatMap(k=>c.items.filter(it=>it.k===k)).map(it=>{const v=eff(c,it,s.id),rt=it.rt&&typeof c.rt[it.id]?.[s.id]==='number';return`<tr><td><span class="tag k${it.k}">${esc(KAN_SHORT[it.k])}</span> ${esc(it.name)}${rt?' <span class="pc">（再テスト反映）</span>':''}</td><td>${esc(show(it,v))}</td><td>${it.t?'—':it.max}</td>${P.avg?`<td class="pc">${iavg.get(it.id)==null?'—':it.t?r1(iavg.get(it.id)/it.max*100)+'%':fmt(iavg.get(it.id))}</td>`:''}</tr>`}).join('')}</tbody></table>`:''}
+    ${P.items&&yr?`<h4>学期ごとの評価</h4><table><thead><tr><th>学期</th>${KI(r).map(i=>`<th>${esc(KAN_SHORT[i])}</th>`).join('')}${P.h&&r.hs?'<th>評定</th>':''}</tr></thead><tbody>${srcClasses(c).map(u=>{const ss=findStu(u.c,s.name);if(!ss)return'';const y=calc(u.c,ss);
+      return`<tr><td>${esc(u.c.name)}</td>${KI(r).map(i=>`<td>${u.c.rule.useLv?esc(lvl(u.c.rule,y.k[i]?.g)||'－'):(y.k[i]?.p==null?'—':r1(y.k[i].p)+'%')}</td>`).join('')}${P.h&&r.hs?`<td>${y.h??'－'}</td>`:''}</tr>`}).join('')}</tbody></table>`:''}
+    ${P.h&&r.hs?`<div class="hbox">評定 <b>${x.h??'－'}</b></div>`:''}
+    ${P.cm&&(c.cm[s.id]||'').trim()?`<div class="cmbox"><small>所見</small>${esc(c.cm[s.id])}</div>`:''}
+    ${P.msg.trim()?`<div class="cmbox"><small>先生から</small>${esc(P.msg)}</div>`:''}
+    <div class="sfoot"><span>${today}</span><button class="btn sm noprint" data-one="${s.id}">この人だけ印刷</button></div></article>`;
+  b.innerHTML=`<section class="card noprint"><h2>個人票の設定</h2><p class="sub">設定はすべてのクラスで共通です。</p>
+    <label class="field">タイトル<input type="text" id="slT" value="${esc(P.title)}" maxlength="30"></label>
+    <div class="row" style="gap:6px 16px;margin:6px 0 10px">${[['items',yr?'学期ごとの評価':'評価材料ごとの点数'],['avg','クラスの平均'],...(r.useLv?[['abc',`観点の${lvTxt(r)}`]]:[]),...(r.hs?[['h','評定']]:[]),['cm','所見']].map(([k,l])=>`<label class="chk"><input type="checkbox" data-sl="${k}"${P[k]?' checked':''}> ${l}</label>`).join('')}</div>
+    <label class="field">全員に載せる一言（空欄なら載せません）<textarea id="slM" rows="2" maxlength="300">${esc(P.msg)}</textarea></label>
+    <div class="row" style="margin-top:10px"><button class="btn pri" id="slPrt">全員分を印刷（1人1ページ）</button></div>
+    <p class="sub" style="margin:8px 0 0">印刷の画面で「PDFに保存」を選ぶと、PDFにもできます。評定は、本人に見せる前に載せるかどうかを確かめてください。</p></section>
+  ${res.map(slip).join('')}`;
+  b.querySelectorAll('[data-sl]').forEach(x=>x.onchange=()=>{P[x.dataset.sl]=x.checked;save();reDraw()});
+  $('#slT').onchange=e=>{P.title=e.target.value.trim()||'成績のお知らせ';save();reDraw()};
+  $('#slM').onchange=e=>{P.msg=e.target.value;save();reDraw()};
+  $('#slPrt').onclick=()=>print();
+  b.querySelectorAll('[data-one]').forEach(x=>x.onclick=()=>{b.querySelectorAll('.slip').forEach(el=>el.classList.toggle('skip',el.dataset.sid!==x.dataset.one));
+    const done=()=>{b.querySelectorAll('.slip.skip').forEach(el=>el.classList.remove('skip'));removeEventListener('afterprint',done)};addEventListener('afterprint',done);print();setTimeout(done,1500)});
+}
+
+/* ---------- キリマル・Excel・CSVから読み込む ---------- */
+const KIRI_KAN={'知識・技能':0,'思考・判断・表現':1,'主体的に学習に取り組む態度':2},KEYK={'知':0,'思':1,'主':2};
+const rnd6=x=>Math.round(x*1e6)/1e6;
+const subVal=s=>{s=String(s??'').trim();return s===''||/^(×|✕|x|X|未|未提出|なし|無|-|ー|0|false|FALSE|いいえ|未完了)$/.test(s)?0:1};
+const toNum=x=>{const n=parseInt(String(x??'').replace(/[０-９]/g,ch=>String.fromCharCode(ch.charCodeAt(0)-0xFEE0)),10);return Number.isFinite(n)?n:null};
+$('#fileX').onchange=async e=>{const f=e.target.files[0];e.target.value='';const c=cur();if(!f||!c)return;
+  if(f.size>500*1024*1024){toast('ファイルが大きすぎます');return}
+  toast('読み込み中…');
+  try{const m=await readScoreFile(f);if(!m.rows.length)throw new Error('生徒の行が見つかりませんでした');importDlg(c,m)}
+  catch(err){toast('読み込めませんでした：'+(err&&err.message||'形式がちがいます'))}};
+async function readScoreFile(f){
+  const base=f.name.replace(/\.[^.]+$/,'').replace(/_(採点結果|成績処理用|キリマル|採点集計システム用)$/,'');
+  if(/\.json$/i.test(f.name)){let d;try{d=JSON.parse(await f.text())}catch(e){throw new Error('ファイルを読めませんでした')}return fromKiriJson(d,base)}
+  const buf=await f.arrayBuffer(),u=new Uint8Array(buf);
+  if(u[0]===0x50&&u[1]===0x4b)return fromSheets(await readXlsx(buf),base);
+  if(/\.xls$/i.test(f.name))throw new Error('古いExcel形式（.xls）は読めません。.xlsx か CSV で保存してください');
+  return fromSheets([{name:'csv',rows:parseCsv(decodeText(buf))}],base);
+}
+function decodeText(buf){let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('shift_jis').decode(buf)}return t.replace(/^﻿/,'')}
+function parseCsv(t){const tab=!/,/.test(t.split('\n')[0])&&/\t/.test(t),D=tab?'\t':',',rows=[];let row=[],cell='',q=false;
+  for(let i=0;i<t.length;i++){const ch=t[i];
+    if(q){if(ch==='"'){if(t[i+1]==='"'){cell+='"';i++}else q=false}else cell+=ch}
+    else if(ch==='"')q=true;else if(ch===D){row.push(cell);cell=''}else if(ch==='\n'||ch==='\r'){if(ch==='\r'&&t[i+1]==='\n')i++;row.push(cell);rows.push(row);row=[];cell=''}else cell+=ch}
+  if(cell||row.length){row.push(cell);rows.push(row)}return rows}
+async function unzip(buf){const u=new Uint8Array(buf),dv=new DataView(buf);let e=u.length-22;
+  while(e>=0&&dv.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw new Error('Excelファイルではないようです');
+  const n=dv.getUint16(e+10,true),files={};let p=dv.getUint32(e+16,true);
+  for(let i=0;i<n;i++){if(dv.getUint32(p,true)!==0x02014b50)break;const m=dv.getUint16(p+10,true),cs=dv.getUint32(p+20,true),nl=dv.getUint16(p+28,true),xl=dv.getUint16(p+30,true),cl=dv.getUint16(p+32,true),lo=dv.getUint32(p+42,true);
+    files[new TextDecoder().decode(u.subarray(p+46,p+46+nl))]={m,cs,lo};p+=46+nl+xl+cl}
+  return async name=>{const f=files[name];if(!f)return null;const st=f.lo+30+dv.getUint16(f.lo+26,true)+dv.getUint16(f.lo+28,true),data=u.subarray(st,st+f.cs);
+    if(f.m===0)return new TextDecoder().decode(data);
+    if(f.m===8){if(typeof DecompressionStream==='undefined')throw new Error('このブラウザでは読めません。CSVで保存して読み込んでください');
+      return await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).text()}
+    throw new Error('この形式のExcelは読めません。CSVで保存して読み込んでください')}}
+const colIdx=ref=>{let n=0;for(const ch of ref.replace(/[^A-Z]/g,''))n=n*26+ch.charCodeAt(0)-64;return n-1};
+async function readXlsx(buf){
+  const get=await unzip(buf),X=t=>new DOMParser().parseFromString(t,'application/xml'),T=(el,tag)=>[...el.getElementsByTagNameNS('*',tag)];
+  const wbx=await get('xl/workbook.xml');if(!wbx)throw new Error('Excelファイルではないようです');
+  const rels={},rx=await get('xl/_rels/workbook.xml.rels');if(rx)T(X(rx),'Relationship').forEach(r=>rels[r.getAttribute('Id')]=r.getAttribute('Target'));
+  const sst=[],ss=await get('xl/sharedStrings.xml');if(ss)T(X(ss),'si').forEach(si=>sst.push(T(si,'t').filter(t=>t.parentNode.localName!=='rPh').map(t=>t.textContent).join('')));
+  const out=[];
+  for(const sh of T(X(wbx),'sheet')){
+    const rid=sh.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships','id')||sh.getAttribute('r:id');let tg=rels[rid]||'';
+    tg=tg.startsWith('/')?tg.slice(1):'xl/'+tg.replace(/^\.\//,'');const sx=tg&&await get(tg);if(!sx)continue;const rows=[];
+    for(const row of T(X(sx),'row')){const ri=(+row.getAttribute('r')||rows.length+1)-1,arr=rows[ri]=[];let cj=0;
+      for(const cel of T(row,'c')){const ref=cel.getAttribute('r');if(ref)cj=colIdx(ref);const t=cel.getAttribute('t'),vEl=T(cel,'v')[0];let val='';
+        if(t==='s')val=sst[+(vEl?.textContent)]??'';else if(t==='inlineStr')val=T(cel,'t').map(x=>x.textContent).join('');else val=vEl?vEl.textContent:'';
+        arr[cj]=val;cj++}}
+    out.push({name:sh.getAttribute('name')||'',rows:Array.from(rows,r=>Array.from(r||[],x=>x??''))})}
+  return out}
+function fromKiriJson(d,base){
+  const T=d&&(d.state||d);if(!T||!Array.isArray(T.regions)||!Array.isArray(T.students))throw new Error('キリマルのバックアップではないようです');
+  const qs=T.regions.filter(r=>r&&r.type==='q'),km=[0,0,0];qs.forEach(q=>{const k=KEYK[q.kanten];if(k!=null)km[k]+=+q.max||0});
+  const ks=[0,1,2].filter(k=>km[k]>0);if(!ks.length)throw new Error('配点のある問題がありません');
+  const names=Object.keys(KIRI_KAN),cols=ks.map(k=>({label:names[k],k,max:km[k],kind:'kan'}));
+  const rows=T.students.map(st=>{const sc=T.scores?.[st.id]||{};
+    return{cls:String(st.cls||''),num:toNum(st.no),name:String(st.name||'').trim(),vals:ks.map(k=>rnd6(qs.filter(q=>KEYK[q.kanten]===k).reduce((a,q)=>a+(+sc[q.id]?.s||0),0))),blank:!qs.some(q=>sc[q.id]?.s!=null)}});
+  return{title:String(T.name||base),cols,rows,kiri:true,src:'キリマルのバックアップ'}}
+function fromSheets(wb,base){
+  const sh=wb.find(s=>s.name==='得点一覧')||wb.find(s=>s.rows.some(r=>r.length));if(!sh)throw new Error('表が見つかりません');
+  const R=sh.rows.map(r=>r.map(x=>String(x??'').trim()));
+  const isName=x=>/^(氏名|名前|生徒名|生徒氏名|なまえ|name)$/i.test(x),isNum=x=>/^(番号|出席番号|出席No\.?|No\.?|ナンバー)$/i.test(x),isCls=x=>/^(クラス|組|学級|class)$/i.test(x);
+  const h=R.slice(0,15).findIndex(r=>r.some(x=>isName(x)||isNum(x)));if(h<0)throw new Error('「番号」や「氏名」の見出しがある表にしてください');
+  const H=R[h],iN=H.findIndex(isName),iM=H.findIndex(isNum),iC=H.findIndex(isCls);
+  const an=wb.find(s=>s.name==='問題別分析'),km=[0,0,0];let hasKm=false;
+  if(an){const ah=(an.rows[0]||[]).map(x=>String(x).trim()),ik=ah.indexOf('観点'),ip=ah.indexOf('配点');
+    if(ik>=0&&ip>=0)an.rows.slice(1).forEach(r=>{const k=KEYK[String(r[ik]??'').trim()];if(k!=null){km[k]+=+r[ip]||0;hasKm=true}})}
+  const body=R.slice(h+1).filter(r=>(iN>=0&&r[iN])||(iM>=0&&r[iM]));
+  const cols=[];
+  H.forEach((lab,j)=>{if(j===iN||j===iM||j===iC||!lab)return;const vs=body.map(r=>r[j]??'');
+    if(!vs.some(x=>typeof parseScore(x)==='number')){if(/コメント|備考|所見|メモ|感想|ふりがな|フリガナ|性別/.test(lab)||!vs.some(x=>x!==''))return;cols.push({j,label:lab,k:-1,max:1,kind:'sub',guess:false});return}
+    let kind='other',k=-1,max=null,guess=false;const pm=lab.match(/[（(]\s*([\d.]+)\s*点?[）)]\s*$/);
+    if(KIRI_KAN[lab]!=null||KEYK[lab]!=null){kind='kan';k=KIRI_KAN[lab]??KEYK[lab];if(hasKm)max=km[k]}
+    else if(/^大問/.test(lab))kind='dai';else if(/^合計/.test(lab))kind='tot';else if(pm)kind='q';
+    if(max==null&&pm)max=+pm[1];
+    if(max==null){const ns=vs.map(parseScore).filter(x=>typeof x==='number');max=ns.length?Math.max(...ns):0;guess=true}
+    if(kind==='kan'&&!(max>0))k=-1;
+    cols.push({j,label:lab,k,max,kind,guess})});
+  if(!cols.length)throw new Error('点数の列が見つかりません');
+  const kiri=cols.some(x=>x.kind==='kan')&&cols.some(x=>x.kind==='q'),qj=cols.filter(x=>x.kind==='q').map(x=>x.j);
+  const rows=body.map(r=>({cls:iC>=0?r[iC]:'',num:iM>=0?toNum(r[iM]):null,name:iN>=0?r[iN]:'',
+    vals:cols.map(x=>{if(x.kind==='sub')return subVal(r[x.j]);const p=parseScore(r[x.j]);return typeof p==='number'?rnd6(p):p===null?undefined:p}),blank:kiri&&qj.length>0&&qj.every(j=>(r[j]??'')==='')}));
+  return{title:base,cols,rows,kiri,src:kiri?'キリマルのExcel':cols.every(x=>x.kind==='sub')?'提出の記録':sh.name==='csv'?'CSV':'Excel'}}
+function importDlg(c,m){
+  const clsList=[...new Set(m.rows.map(r=>String(r.cls||'').trim()).filter(Boolean))];
+  const byName=new Map(c.students.map(s=>[nn(s.name),s])),byNum=new Map(c.students.filter(s=>s.num!=null).map(s=>[s.num,s]));
+  const hit=cl=>m.rows.filter(r=>String(r.cls||'').trim()===cl&&byName.has(nn(r.name))).length;
+  const fc0=clsList.length>1?clsList.reduce((a,b)=>hit(b)>hit(a)?b:a):'*';
+  const kOf=x=>{if(x.k<0)return -1;const K=c.rule.kan.length;if(K===1)return x.kind==='tot'?0:-1;const nm=Object.keys(KIRI_KAN)[x.k];let i=c.rule.kan.indexOf(nm);
+    if(i<0)i=c.rule.kan.findIndex(n=>n[0]===nm[0]);if(i<0&&x.k<K)i=x.k;return i};
+  if(c.rule.kan.length===1)m.cols.forEach(x=>{if(x.kind==='tot')x.k=0});
+  let useNum=false,add=false,mode='over',dest='new',rate=true;const tgt={},kanCols=m.cols.filter(x=>x.kind==='kan').length,rtItems=c.items.filter(it=>it.rt);
+  dlg(`<div id="xRoot"><h3>点数・提出を読み込む</h3><p class="sub">${esc(m.src)}：${esc(m.title)}（${m.rows.length}人分）</p>
+    <label class="field">評価材料の名前<input type="text" id="xName" value="${esc(m.title)}" maxlength="30"></label>
+    ${clsList.length>1?`<label class="field">読み込むクラス<select id="xCls" class="dsel" style="display:block;width:100%;margin-top:4px">${clsList.map(x=>`<option${x===fc0?' selected':''}>${esc(x)}</option>`).join('')}<option value="*">すべて</option></select></label>`:''}
+    <p class="sub" style="margin:8px 0 6px">使う列の観点と満点${m.kiri?'（キリマルの観点別の合計を使います）':''}</p>
+    <div class="xcols">${m.cols.map((x,j)=>`<div class="xc" data-xr="${j}"${m.kiri&&(x.kind==='q'||x.kind==='dai')?' hidden':''}><span title="${esc(x.label)}">${esc(x.label)}${x.kind==='sub'?'<em class="xsub">提出</em>':''}</span>
+      <select data-xk="${j}" aria-label="${esc(x.label)} の観点"><option value="-1">使わない</option>${c.rule.kan.map((k,i)=>`<option value="${i}"${kOf(x)===i?' selected':''}>${esc(KAN_SHORT[i])}：${esc(k)}</option>`).join('')}</select>
+      ${x.kind==='sub'?`<input type="hidden" data-xm="${j}" value="1"><span class="xsub2">○・×</span>`:`<input type="number" data-xm="${j}" value="${x.max||''}" min="0" step="any" placeholder="満点" inputmode="decimal" aria-label="${esc(x.label)} の満点">`}</div>`).join('')}</div>
+    ${m.cols.some(x=>x.kind==='sub')?'<p class="sub" style="margin:6px 0 0">「提出」の列は、空欄や「×」「未提出」を×、それ以外（日時・「提出」など）を○として読み込みます。</p>':''}
+    ${m.kiri&&m.cols.some(x=>x.kind==='q')?'<label class="chk" style="font-size:13px"><input type="checkbox" id="xAll"> 問題ごと・大問ごとの列も表示する</label>':''}
+    ${m.cols.some(x=>x.guess)?'<p class="sub" style="color:var(--C);margin:6px 0 0">満点がわからない列は、いちばん高い点を仮に入れています。確かめてください。</p>':''}
+    <label class="field" style="margin-top:10px">重み<input type="number" id="xW" value="1" min="0.1" step="0.5" inputmode="decimal"></label>
+    <div id="xInfo" class="xinfo"></div>
+    <div class="row"><button class="btn" data-close>やめる</button><button class="btn pri" id="xOk">読み込む</button></div></div>`,()=>{
+    const body=$('#xRoot');
+    const opt=()=>({name:$('#xName').value.trim(),cls:$('#xCls')?.value??'*',w:+$('#xW').value,
+      pick:m.cols.map((x,j)=>({j,x,k:+body.querySelector(`[data-xk="${j}"]`).value,max:+body.querySelector(`[data-xm="${j}"]`).value})).filter(p=>p.k>=0)});
+    const nameFor=(o,p)=>p.x.kind==='sub'?(rate&&o.pick.filter(q=>q.x.kind==='sub').length>1?`${o.name}（提出率）`:o.pick.length===1?o.name:p.x.label):o.pick.length===1&&kanCols<2?o.name:o.pick.filter(q=>q.k===p.k).length===1?`${o.name}（${KAN_SHORT[p.k]}）`:`${o.name}（${p.x.label}）`;
+    const matchAll=o=>{const used=new Set();return m.rows.filter(r=>o.cls==='*'||String(r.cls||'').trim()===o.cls).map(r=>{const n=nn(r.name);let s=n&&byName.get(n),how='name',cand=false;
+      if(!s){const s2=r.num!=null?byNum.get(r.num):null;if(s2&&(!n||useNum)){s=s2;how='num'}else cand=!!s2}
+      if(s&&used.has(s.id)){s=null;cand=false}if(s)used.add(s.id);return{r,s,how,cand}})};
+    const upd=()=>{const o=opt(),subN=o.pick.filter(p=>p.x.kind==='sub').length,res=matchAll(o),ok=res.filter(x=>x.s),ng=res.filter(x=>!x.s),cand=ng.filter(x=>x.cand).length,numN=ok.filter(x=>x.how==='num').length,bl=ok.filter(x=>x.r.blank).length;
+      const conf=[...new Set(o.pick.map(p=>c.items.find(it=>it.name===nameFor(o,p))).filter(Boolean))];
+      $('#xInfo').innerHTML=`${subN>1?`<label class="chk"><input type="checkbox" data-xo="rate"${rate?' checked':''}> 提出の列（${subN}つ）を、1つの「提出率」にまとめる</label>`:''}<p>名簿と合った生徒：<b>${ok.length}人</b>${numN?`（うち番号で${numN}人）`:''}${bl?` ・ 採点していない${bl}人は空欄のまま`:''}</p>
+        ${ng.length?`<p>名簿にない：${ng.length}人（${ng.slice(0,6).map(x=>esc(x.r.name||`${x.r.num??'?'}番`)).join('、')}${ng.length>6?' ほか':''}）</p>
+          ${cand||useNum?`<label class="chk"><input type="checkbox" data-xo="num"${useNum?' checked':''}> 名前が合わないときは、番号で合わせる${cand?`（${cand}人）`:''}</label>`:''}
+          <label class="chk"><input type="checkbox" data-xo="add"${add?' checked':''}> 名簿にない生徒を、名簿に追加する</label>`:''}
+        ${rtItems.length?`<label class="field" style="margin-top:8px">入れ方<select data-xo="dest" class="dsel" style="display:block;width:100%;margin-top:4px"><option value="new">評価材料として入れる</option><option value="rt"${dest==='rt'?' selected':''}>再テスト・追試として、再テストの欄に入れる</option></select></label>`:''}
+        ${dest==='rt'?o.pick.map(p=>{const L=rtItems.filter(it=>it.k===p.k);if(!L.length)return`<p style="color:var(--C)">${esc(p.x.label)}：この観点には、再テストの欄がある評価材料がありません</p>`;
+            if(!L.some(it=>it.id===tgt[p.j]))tgt[p.j]=L[L.length-1].id;
+            return`<label class="field">${esc(p.x.label)} の入れ先<select data-xt="${p.j}" class="dsel" style="display:block;width:100%;margin-top:4px">${L.map(it=>`<option value="${it.id}"${tgt[p.j]===it.id?' selected':''}>${esc(it.name)}（${it.max}点）</option>`).join('')}</select></label>`}).join('')
+            +'<p class="sub" style="margin:4px 0 0">満点がちがうときは、入れ先の満点に合わせて換算します。</p>'
+        :conf.length?`<label class="field" style="margin-top:6px">同じ名前の評価材料があります（${conf.map(it=>esc(it.name)).join('、')}）
+          <select data-xo="mode" class="dsel" style="display:block;width:100%;margin-top:4px"><option value="over"${mode==='over'?' selected':''}>点数を上書きする</option><option value="new"${mode==='new'?' selected':''}>別の評価材料として追加する</option></select></label>`:''}`;
+      return{o,res,ok}};
+    body.addEventListener('change',e=>{const t=e.target;if(t.id==='xAll'){body.querySelectorAll('[data-xr]').forEach(el=>{const x=m.cols[+el.dataset.xr];if(x.kind==='q'||x.kind==='dai')el.hidden=!t.checked});return}
+      if(t.dataset.xo==='num')useNum=t.checked;else if(t.dataset.xo==='add')add=t.checked;else if(t.dataset.xo==='mode')mode=t.value;else if(t.dataset.xo==='dest')dest=t.value;else if(t.dataset.xo==='rate')rate=t.checked;else if(t.dataset.xt!=null)tgt[t.dataset.xt]=t.value;upd()});
+    body.addEventListener('input',e=>{if(e.target.id==='xName')upd()});
+    upd();
+    $('#xOk').onclick=()=>{const {o,res}=upd();
+      if(!o.name&&dest!=='rt'){$('#xName').focus();return}if(!o.pick.length){toast('使う列を1つ以上、観点を選んでください');return}
+      if(dest==='rt'&&o.pick.some(p=>!c.items.some(it=>it.id===tgt[p.j]&&it.rt))){toast('再テストの入れ先がない列があります');return}
+      if(o.pick.some(p=>!(p.max>0))){toast('使う列の満点を入れてください');return}if(!(o.w>0)){toast('重みは0より大きい数にしてください');return}
+      let mx=Math.max(0,...c.students.map(s=>+s.num||0)),added=0;
+      if(add)res.forEach(x=>{if(!x.s&&x.r.name){const s={id:uid(),num:x.r.num??++mx,name:x.r.name};if(x.r.num)mx=Math.max(mx,x.r.num);c.students.push(s);x.s=s;added++}});
+      const pairs=res.filter(x=>x.s);let cells=0;
+      const subs=o.pick.filter(p=>p.x.kind==='sub'),merge=rate&&subs.length>1;
+      const groups=o.pick.filter(p=>!(merge&&p.x.kind==='sub')).map(p=>({p,nm:nameFor(o,p),k:p.k,max:p.x.kind==='sub'?1:p.max,t:p.x.kind==='sub'?'ox':null,val:r=>r.vals[p.j]}));
+      if(merge)groups.push({p:subs[0],nm:nameFor(o,subs[0]),k:subs[0].k,max:subs.length,t:null,val:r=>subs.reduce((a,q)=>a+(r.vals[q.j]||0),0)});
+      groups.forEach(g=>{let it=dest==='rt'&&!g.t?c.items.find(x=>x.id===tgt[g.p.j]):c.items.find(x=>x.name===g.nm),box,scale=1;
+        if(dest==='rt'&&!g.t&&it){box=c.rt[it.id]??={};scale=it.max/g.p.max}
+        else if(it&&mode==='over'&&dest!=='rt'){it.k=g.k;it.max=g.max;if(g.t)it.t=g.t;else delete it.t;box=c.sc[it.id]??={}}
+        else{let name=g.nm,i=2;while(c.items.some(x=>x.name===name))name=g.nm+'②③④⑤⑥⑦⑧⑨'[Math.min(i++,9)-2];it={id:uid(),name,k:g.k,max:g.max,w:o.w};if(g.t)it.t=g.t;c.items.push(it);box=c.sc[it.id]={}}
+        for(const {r,s} of pairs){if(r.blank)continue;const v=g.val(r);if(v===undefined)continue;box[s.id]=typeof v==='number'?rnd6(v*scale):v;cells++}});
+      closeDlg();S.tab='grid';save();render();toast(`${pairs.length}人分（${cells}か所）を読み込みました${added?`。名簿に${added}人追加しました`:''}`)};
+  });
+}
+
+/* ---------- 画面のロック ---------- */
+let locked=false,lastAct=Date.now();
+async function hashPin(pin,salt){const t=salt+':'+pin;
+  if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(t));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
+  let h=2166136261;for(let i=0;i<5000;i++)for(const ch of t)h=Math.imul(h^ch.charCodeAt(0),16777619);return'f'+(h>>>0).toString(16)}
+function lockNow(){if(!S.pref.lock)return;saveNow();locked=true;closeDlg();$('#view').innerHTML='';$('#clsSel').innerHTML='';$('#tabs').hidden=true;
+  $('#lockScr').hidden=false;$('#lkMsg').textContent='';const i=$('#lkPin');i.value='';setTimeout(()=>i.focus(),60)}
+async function tryUnlock(){const L=S.pref.lock,i=$('#lkPin');if(!L)return;
+  if(await hashPin(i.value,L.salt)===L.hash){locked=false;$('#lockScr').hidden=true;lastAct=Date.now();render()}
+  else{i.value='';$('#lkMsg').textContent='暗証番号がちがいます';i.focus()}}
+$('#lkGo').onclick=tryUnlock;
+$('#lkPin').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)tryUnlock()};
+$('#lkForgot').onclick=()=>{
+  if(!confirm('暗証番号がわからないときは、この端末の成績まとめのデータをすべて消して、最初からはじめることになります。\n\nバックアップのファイルがあれば、あとで「バックアップから戻す」で元に戻せます。'))return;
+  if(!confirm('本当に、この端末の成績まとめのデータをすべて消しますか？元に戻せません。'))return;
+  wiped=true;localStorage.removeItem(KEY);location.reload()};
+['pointerdown','keydown','wheel','touchstart'].forEach(ev=>addEventListener(ev,()=>{lastAct=Date.now()},{capture:true,passive:true}));
+function idleCheck(){const L=S.pref.lock;if(L&&!locked&&L.idle>0&&Date.now()-lastAct>L.idle*60000)lockNow()}
+setInterval(idleCheck,15000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)idleCheck()});
+function bindLockRule(){
+  const set=$('#lkSet');
+  if(set)set.onclick=async()=>{const a=$('#lkP1').value,b=$('#lkP2').value;
+    if(!/^\d{4,8}$/.test(a)){toast('暗証番号は4〜8けたの数字にしてください');return}if(a!==b){toast('2回目の暗証番号がちがいます');return}
+    const salt=uid();S.pref.lock={salt,hash:await hashPin(a,salt),idle:10};saveNow();reDraw();toast('ロックを設定しました。次に開くときから暗証番号を聞きます')};
+  const idle=$('#lkIdle');if(idle)idle.onchange=()=>{S.pref.lock.idle=+idle.value;saveNow();toast('保存しました')};
+  const now=$('#lkNow');if(now)now.onclick=()=>lockNow();
+  const off=$('#lkOff');if(off)off.onclick=()=>dlg(`<h3>ロックをやめる</h3><label class="field">今の暗証番号<input type="password" id="lkCur" inputmode="numeric" maxlength="8" autocomplete="off"></label>
+    <div class="row"><button class="btn" data-close>やめる</button><button class="btn pri danger" id="lkCurOk">ロックをやめる</button></div>`,()=>{const i=$('#lkCur');i.focus();
+    const go=async()=>{const L=S.pref.lock;if(await hashPin(i.value,L.salt)!==L.hash){i.value='';toast('暗証番号がちがいます');i.focus();return}S.pref.lock=null;saveNow();closeDlg();reDraw();toast('ロックをやめました')};
+    $('#lkCurOk').onclick=go;i.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)go()}});
+}
+
+/* ---------- 案内（チュートリアル） ---------- */
+const TOURS={
+  main:[
+    {tab:'roster',t:'ようこそ、成績まとめへ',b:'名簿 → 点数 → 結果 の3ステップで、観点ごとの評価と評定が出ます。架空のサンプルクラスで、流れを1分で見てみましょう。'},
+    {tab:'roster',sel:'.steps',t:'今どこにいるか',b:'今のステップと進み具合がここに出ます。押すと、その画面へ移ります。'},
+    {tab:'roster',sel:'#rPaste',t:'① 名簿を入れる',b:'Excelの名簿をコピーして、ここに貼り付けるだけ。名前を入れずに「番号だけ」で作ることもできます。'},
+    {tab:'grid',sel:'.gridwrap',t:'② 点数を入れる',b:'Excelと同じように入れられます。Enterで下へ進みます。欠席は「欠」、未提出は「未」。Excelの表をそのまま貼り付けることもできます。'},
+    {tab:'grid',sel:'#gAdd',t:'テストや提出物を追加',b:'小テスト・定期テスト・提出物など、評価に使うものを「評価材料」として追加します。名前と満点を入れるだけです。'},
+    {tab:'grid',sel:'#gImp',t:'キリマルとつながる',b:'キリマルで採点した結果は、ここから読み込めます。ふつうのExcelやCSVも読めます。'},
+    {tab:'result',sel:'.restable',t:'③ 結果は自動で',b:'観点ごとの評価と評定が、自動で出ます。黄色の行は、基準の境目にいる生徒です。評価や評定は、押せば手で変えられます。'},
+    {tab:'result',sel:'#cAll',t:'校務システムへ貼り付け',b:'「表をコピー」を押して、Excelや校務システムにそのまま貼り付けます。'},
+    {tab:'rule',sel:'#presetCard',t:'学校の決まりに合わせる',b:'中学校・高校・小学校・通知表（◎○△）・点数だけ、から選べます。観点の数や評定の段階も、自由に変えられます。'},
+    {sel:'#helpBtn',t:'困ったときは「？」',b:'この案内、画面ごとの説明、よくある質問は、ここからいつでも見られます。慣れてきたら「すべての機能」に切りかえると、所見の下書きや個人票なども使えます。'}],
+  roster:[
+    {sel:'#rPaste',t:'名前をまとめて入れる',b:'1行に1人ずつ。「番号 名前」でも名前だけでもOK。Excelの列をコピーして貼り付け、「追加する」を押します。'},
+    {sel:'#rNumBox',t:'名前なしで使う',b:'人数を入れると「1番」「2番」…と番号だけの名簿を作ります。名前を入れたくないときに。'},
+    {sel:'#rSeat',t:'せきがえプラスから',b:'せきがえプラスのバックアップファイルから、名簿を読み込めます。'},
+    {sel:'#rList',t:'名簿の直し方',b:'番号や名前は、その場で書きかえられます。✕で消せます。間違えたら ⌘Z（WindowsはCtrl+Z）で戻せます。'},
+    {sel:'#rList [data-out]',t:'転出した生徒',b:'「転出」を押すと、点数を残したまま計算や一覧から外せます。番号は欠番のまま。あとから名簿に戻すこともできます。'},
+    {sel:'.steps',t:'次へ',b:'名簿ができたら「② 点数」へ進みましょう。'}],
+  grid:[
+    {sel:'#gAdd',t:'評価材料を追加',b:'テストや提出物を追加します。入れ方は「点数」「A・B・C」「○・×（提出）」から選べます。1つのテストを観点ごとに分けるときは、複数の観点へ満点を入れます。'},
+    {sel:'.gridwrap',t:'点数を入れる',b:'マスを押して数字を入れ、Enterで下へ。「欠」＝計算に入れない、「未」＝0点、空欄＝まだ。Excelからの貼り付けもできます。'},
+    {sel:'.grid thead th[data-item]',t:'見出しを押すと',b:'名前・満点・重み（成績への影響の大きさ）を変えたり、再テストの欄をつけたりできます。'},
+    {sel:'#gImp',t:'キリマル・Excelから',b:'キリマルの「Excelに出力」やバックアップ、ふつうのExcel・CSV、ロイロなどの提出記録を読み込めます。名前で生徒を合わせます。'},
+    {sel:'#toResult',t:'入れ終わったら',b:'「結果を見る」で、評価と評定を確かめます。'}],
+  terms:[
+    {sel:'#termRoot .card',t:'合わせる学期を選ぶ',b:'学期ごとのクラスにチェックを入れ、重みを決めます。名前が同じ生徒を、同じ人として合わせます。'},
+    {sel:'.steps',t:'結果へ',b:'選んだら「結果」で、学年の評価と評定を確かめます。'}],
+  result:[
+    {sel:'.stats',t:'全体のようす',b:'評定や観点ごとの評価が、それぞれ何人かを表示します。'},
+    {sel:'.restable',t:'一人ひとりの結果',b:'観点ごとの評価と得点率、評定が出ます。黄色の行は、基準の境目にいる生徒です（幅はルールで変えられます）。'},
+    {sel:'.restable .gsel',t:'手で変える',b:'評価や評定は、押して選び直せます。黒い枠は手で変えたもの。「自動」を選ぶと元に戻ります。'},
+    {sel:'#cAll',t:'書き出す',b:'表をコピーして、Excelや校務システムに貼り付けます。Excelファイルで保存（成績・観点別・点数一覧のシートつき）や、CSV・印刷もできます。'}],
+  rule:[
+    {sel:'#presetCard',t:'評価のしかた',b:'よくある形から選ぶと、下の設定がまとめて変わります。'},
+    {sel:'#kanCard',t:'観点',b:'観点の数（1〜5）と名前を決めます。1つにすると、点数だけの評価になります。'},
+    {sel:'#abcCard',t:'観点ごとの評価',b:'A・B・Cの表し方（◎○△など）と、何％以上で上の評価にするかを決めます。'},
+    {sel:'#hyoCard',t:'評定',b:'評定の段階（5・3・10・出さない）と決め方を選びます。組み合わせ表か、総合の得点率で決めます。'},
+    {sel:'#dataCard',t:'データを守る',b:'データはこの端末の中だけにあります。バックアップの保存、自動保存（パソコンのChrome・Edge）、以前の状態に戻す、がここにあります。'}],
+  comment:[
+    {sel:'#cmFill',t:'下書きを作る',b:'観点の評価に合わせて、文例から下書きを作ります。すでに書いた人は、そのまま残ります。'},
+    {sel:'.cmrow textarea',t:'直して仕上げる',b:'下書きは、そのまま書きかえられます。文字数も表示されます。'},
+    {sel:'#bankCard',t:'文例を育てる',b:'文例は自由に書きかえ・追加できます。1行に1つ。使うほど、自分らしい所見になります。'}],
+  docs:[
+    {sel:'#subs',t:'4つの資料',b:'未提出・欠席の一覧、会議資料、前の学期との比較、個人票を切りかえます。'},
+    {sel:'#docBody',t:'印刷・コピー',b:'それぞれ印刷やコピーができます。個人票は1人1ページで印刷されます。'}]};
+let tourOn=null,tourEl=null,tourT=0;
+function tourStart(name){const c=cur();const key=name==='grid'&&c?.kind==='year'?'terms':name;const list=TOURS[key];if(!list)return;
+  closeDlg();if(SEEN_KEYS.includes(key)){S.pref.seen[key]=true;save()}
+  tourOn={name:key,list,i:0,tab:S.tab};$('#tour').hidden=false;document.body.classList.add('touring');tourShow()}
+function tourShow(){const st=tourOn.list[tourOn.i];
+  if(st.tab&&cur()&&S.tab!==st.tab){S.tab=st.tab;render()}
+  const el=st.sel?[...document.querySelectorAll(st.sel)].find(e=>e.getClientRects().length):null;
+  $('#tStep').textContent=`${tourOn.i+1} / ${tourOn.list.length}`;$('#tTitle').textContent=st.t;$('#tBody').textContent=st.b;
+  $('#tBack').hidden=tourOn.i===0;$('#tNext').textContent=tourOn.i===tourOn.list.length-1?'おわり':'次へ';
+  tourEl=el;if(el){const r=el.getBoundingClientRect(),hh=document.querySelector('header').offsetHeight;if(r.top<hh+8||r.bottom>innerHeight-40)scrollTo(0,Math.max(0,scrollY+r.top-(r.height>innerHeight*.55?hh+16:(innerHeight-r.height)/2)))}else scrollTo(0,0);
+  tourPlace();clearTimeout(tourT);tourT=setTimeout(tourPlace,350);$('#tNext').focus({preventScroll:true})}
+function tourPlace(){if(!tourOn)return;const hole=$('#tHole'),box=$('#tBox'),W=innerWidth,H=innerHeight;
+  if(tourEl&&!document.contains(tourEl)){const st=tourOn.list[tourOn.i];tourEl=st.sel?[...document.querySelectorAll(st.sel)].find(e=>e.getClientRects().length):null}
+  const bw=box.offsetWidth,bh=box.offsetHeight,D=document.querySelectorAll('#tour .tdim'),set=(e,l,t,w,h)=>{e.style.cssText=`left:${l}px;top:${t}px;width:${Math.max(0,w)}px;height:${Math.max(0,h)}px;background:rgba(0,0,0,.6)`};
+  if(!tourEl){set(D[0],0,0,W,H);[1,2,3].forEach(i=>set(D[i],0,0,0,0));hole.style.cssText='display:none';box.style.left=Math.max(12,(W-bw)/2)+'px';box.style.top=Math.max(12,(H-bh)/2)+'px';return}
+  const r=tourEl.getBoundingClientRect(),p=6,top=Math.max(4,r.top-p),left=Math.max(4,r.left-p),bottom=Math.min(H-4,r.bottom+p),right=Math.min(W-4,r.right+p);
+  hole.style.cssText=`left:${left}px;top:${top}px;width:${Math.max(0,right-left)}px;height:${Math.max(0,bottom-top)}px`;
+  set(D[0],0,0,W,top);set(D[1],0,bottom,W,H-bottom);set(D[2],0,top,left,bottom-top);set(D[3],right,top,W-right,bottom-top);
+  let bt=bottom+12;if(bt+bh>H-12)bt=top-bh-12;if(bt<12)bt=H-bh-12;
+  box.style.left=Math.min(W-bw-12,Math.max(12,left))+'px';box.style.top=Math.max(12,bt)+'px'}
+function tourEnd(){if(!tourOn)return;if(tourOn.name==='main'){S.pref.tour=true;save()}tourOn=null;tourEl=null;$('#tour').hidden=true;document.body.classList.remove('touring');updBk()}
+$('#tNext').onclick=()=>{if(tourOn.i>=tourOn.list.length-1){const m=tourOn.name==='main';tourEnd();if(m)toast('案内はおわりです。「？」からいつでも見られます');return}tourOn.i++;tourShow()};
+$('#tBack').onclick=()=>{if(tourOn.i>0){tourOn.i--;tourShow()}};
+$('#tSkip').onclick=()=>tourEnd();
+addEventListener('keydown',e=>{if(!tourOn)return;if(e.key==='Escape'){e.preventDefault();tourEnd()}else if(e.key==='ArrowRight'){e.preventDefault();$('#tNext').click()}else if(e.key==='ArrowLeft'){e.preventDefault();$('#tBack').click()}},true);
+addEventListener('resize',()=>tourPlace());addEventListener('scroll',()=>tourPlace(),{passive:true});
+
+/* ---------- 使い方・ヘルプ ---------- */
+const FAQ=[
+  ['「欠」と「未」のちがいは？','「欠」は計算に入れません（欠席・公欠など）。「未」は0点として計算します（未提出など）。空欄は「まだ入れていない」です。扱いは「すべての機能」のルールで変えられます。'],
+  ['「重み」とは？','成績への影響の大きさです。定期テストを3、小テストを1にすると、定期テストが3倍効きます。ふつうは1のままで大丈夫です。'],
+  ['黄色い行は何？','A・Bや評定の基準に近い（境目の幅の中にいる）生徒です。最後の確認の目安にしてください。'],
+  ['1つのテストを観点ごとに入れるには？','「評価材料を追加」で、点数を分けたい観点のそれぞれに満点を入れます。「期末（知）」「期末（思）」のように分かれて追加されます。'],
+  ['小学校や高校でも使える？','使えます。「ルール」の「評価のしかた」で選ぶか、観点の数・評価の表し方（◎○△など）・評定の段階を自由に決められます。'],
+  ['校務システムに貼り付けるには？','「結果」の「表をコピー」を押して貼り付けます。列の並びや形は「すべての機能」のルール「書き出しの形」で合わせられます。'],
+  ['データはどこに保存される？','この端末のブラウザの中だけです。外には送りません。ブラウザのデータを消すと消えるので、ときどき「バックアップを保存」をしてください。'],
+  ['別のパソコンで続きをするには？','今のパソコンで「バックアップを保存」して、そのファイルを別のパソコンの「バックアップから戻す」で読み込みます。'],
+  ['間違えて消してしまった','上の ↶ ボタン、または ⌘Z（WindowsはCtrl+Z）で1つずつ戻せます。前の日の状態に戻したいときは、「ルール」の「データを守る」の「以前の状態に戻す」を使います。'],
+  ['A・B・Cや○・×で入れるには？','「評価材料を追加」の「入れ方」で選びます。「提出物」「振り返り」のボタンを押すと、入れ方も自動で選ばれます。見出しを押すと、空欄をまとめて「○」などで埋められます。'],
+  ['転出した生徒は？','名簿の「転出」を押すと、点数を残したまま計算や一覧から外せます。名簿の下の「転出した生徒」から戻せます。'],
+  ['ロイロなどの提出記録を使うには？','提出記録をExcelかCSVで保存し、「点数」の「キリマル・Excelから読み込む」で選びます。提出の列は○・×として、または1つの「提出率」にまとめて読み込めます。'],
+  ['データが消えないようにするには？','「ルール」の「データを守る」で、バックアップの保存、自動保存（パソコンのChrome・Edge）、以前の状態に戻す、が使えます。保存を忘れていると、画面の下でお知らせします。'],
+  ['アプリとして使うには？','公開版をSafariやChromeで開き、「ホーム画面に追加」（パソコンは「インストール」）を押すと、アプリのように使えます。インターネットがなくても動きます。'],
+  ['学校のパソコンでサイトが開けない','「ルール」の「データを守る」（はじめの画面なら「学校のパソコン用」）から、アプリを1つのファイル（成績まとめ.html）として保存できます。そのファイルを学校のパソコンに移して、ChromeかEdgeで開くとそのまま使えます。データはそのパソコンに保存され、サイト版とは別なので、続きはバックアップで移します。']];
+function helpDlg(){const c=cur(),key=c?(c.kind==='year'&&S.tab==='grid'?'terms':S.tab):null;
+  const mNote=m=>m==='easy'?'名簿・点数・結果・ルールだけを表示します。はじめての方におすすめです。':'所見の下書き・資料（未提出一覧・会議資料・学期比較・個人票）や、細かいルールも表示します。';
+  dlg(`<div id="hpRoot"><h3>使い方とヘルプ</h3>
+    <div class="hgrid">
+      <button class="hbtn" id="hTab"${key&&TOURS[key]?'':' disabled'}><b>この画面の使い方</b><small>今の画面を順番に案内します</small></button>
+      <button class="hbtn" id="hAll"><b>はじめから案内を見る</b><small>サンプルで、名簿→点数→結果の流れ（約1分）</small></button>
+    </div>
+    <div class="opt" style="margin-top:12px"><span>表示する機能</span>${seg('mode',S.pref.mode,[['easy','かんたん'],['full','すべての機能']])}</div>
+    <p class="sub" id="mNote" style="margin:4px 0 0">${mNote(S.pref.mode)}</p>
+    <p class="sub" style="margin:14px 0 4px;color:var(--ink);font-weight:600">よくある質問</p>
+    <div class="faq">${FAQ.map(([q,a])=>`<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('')}</div>
+    <div class="row"><button class="btn pri" data-close>閉じる</button></div></div>`,()=>{
+    $('#hTab').onclick=()=>{closeDlg();tourStart(key)};
+    $('#hAll').onclick=()=>{closeDlg();const smp=S.classes.find(k=>k.name==='サンプル（架空）');if(smp){S.cur=smp.id;S.tab='roster';render();tourStart('main')}else startSample(true)};
+    $('#hpRoot [data-seg=mode]').addEventListener('click',e=>{const b=e.target.closest('button[data-val]');if(!b)return;S.pref.mode=b.dataset.val;
+      b.parentElement.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('#mNote').textContent=mNote(S.pref.mode);save();render()})});
+}
+
+/* ---------- データを守る（バックアップの声かけ・自動保存・以前の状態） ---------- */
+const SNAPKEY='seisekimatome.snaps';
+const dayStr=t=>{const d=new Date(t);return`${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`};
+const fmtDate=t=>{const d=new Date(t);return`${d.getMonth()+1}月${d.getDate()}日 ${d.getHours()}:${String(d.getMinutes()).padStart(2,'0')}`};
+const backupJson=()=>JSON.stringify({...S,pref:{...S.pref,lock:null}});
+function getSnaps(){try{const a=JSON.parse(localStorage.getItem(SNAPKEY));return Array.isArray(a)?a.filter(x=>x&&typeof x.d==='string'&&+x.t>0):[]}catch(e){return[]}}
+// その日に初めて開いたときの状態を、5日分のこす
+function takeSnap(){if(wiped||!S.classes.length)return;const a=getSnaps();if(a.length&&dayStr(a[a.length-1].t)===dayStr(Date.now()))return;
+  a.push({t:Date.now(),d:backupJson(),n:S.classes.length});while(a.length>5)a.shift();
+  for(;;){try{localStorage.setItem(SNAPKEY,JSON.stringify(a));break}catch(e){if(a.length<=1)break;a.shift()}}}
+function useSnap(t){const x=getSnaps().find(y=>y.t===t);if(!x)return;let d;try{d=JSON.parse(x.d)}catch(e){d=null}
+  if(!valid(d)){toast('この記録は読めませんでした');return}
+  if(!confirm(`${fmtDate(x.t)} の状態に戻します（クラス${d.classes.length}つ）。今の状態は ⌘Z で戻せます。よろしいですか？`))return;
+  S.classes=d.classes;S.classes.forEach(normClass);if(!cur())S.cur=S.classes[0]?.id||null;saveNow();render();toast(`${fmtDate(x.t)} の状態に戻しました`)}
+function doBackup(){const d=new Date(),p=n=>String(n).padStart(2,'0');
+  download(`成績まとめバックアップ_${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}.json`,backupJson(),'application/json');
+  S.pref.bk.last=Date.now();bkLater=false;save();updBk();toast('バックアップを保存しました。ファイルは「ダウンロード」にあります')}
+let bkLater=false;
+function bkDue(){const b=S.pref.bk;if(!b.every||!S.classes.some(c=>c.students.length))return false;const ref=Math.max(b.last||0,b.auto||0)||b.first||Date.now();return Date.now()-ref>b.every*86400000}
+function updBk(){const bar=$('#bkBar');if(!bar)return;let msg='',k='';
+  if(!locked&&!tourOn&&S.classes.length){
+    if(afH&&!afOK){msg=`自動保存（${afName}）を続けるには、ボタンを押して許可してください。`;k='af'}
+    else if(!bkLater&&bkDue()){const last=Math.max(S.pref.bk.last||0,S.pref.bk.auto||0);msg=last?`最後のバックアップから${Math.floor((Date.now()-last)/86400000)}日たっています。保存しておきましょう。`:'まだバックアップを保存していません。データを守るために保存しておきましょう。';k='bk'}}
+  bar.hidden=!msg;if(!msg)return;$('#bkMsg').textContent=msg;$('#bkNow').textContent=k==='af'?'続ける':'今すぐ保存';bar.dataset.k=k}
+$('#bkNow').onclick=()=>{$('#bkBar').dataset.k==='af'?afResume():doBackup()};
+$('#bkLater').onclick=()=>{bkLater=true;updBk()};
+
+// 自動保存（パソコンの Chrome・Edge）：選んだファイルに、変えるたびに書き込む
+let afH=null,afOK=false,afT=0,afName='';
+const afSupported=()=>typeof window.showSaveFilePicker==='function';
+function idb(){return new Promise((res,rej)=>{const q=indexedDB.open('seisekimatome',1);q.onupgradeneeded=()=>q.result.createObjectStore('kv');q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error)})}
+async function idbGet(k){const db=await idb();return new Promise(r=>{const g=db.transaction('kv').objectStore('kv').get(k);g.onsuccess=()=>r(g.result);g.onerror=()=>r(null)})}
+async function idbSet(k,v){const db=await idb();return new Promise(r=>{const t=db.transaction('kv','readwrite'),o=t.objectStore('kv');if(v==null)o.delete(k);else o.put(v,k);t.oncomplete=()=>r(true);t.onerror=()=>r(false)})}
+async function afInit(){if(!afSupported())return;try{const h=await idbGet('autofile');if(!h)return;afH=h;afName=h.name;afOK=(await h.queryPermission({mode:'readwrite'}))==='granted';updBk();if(afOK)afQueue()}catch(e){}}
+async function afPick(){try{const h=await window.showSaveFilePicker({suggestedName:'成績まとめ_自動保存.json',types:[{description:'成績まとめのデータ',accept:{'application/json':['.json']}}]});
+    afH=h;afName=h.name;afOK=true;await idbSet('autofile',h);await afWrite();reDraw();toast(`これからは「${h.name}」に自動で保存します`)}
+  catch(e){if(!e||e.name!=='AbortError')toast('自動保存を始められませんでした')}}
+async function afResume(){if(!afH)return;try{afOK=(await afH.requestPermission({mode:'readwrite'}))==='granted';if(afOK){await afWrite();toast('自動保存を再開しました')}}catch(e){}updBk();reDraw()}
+async function afStop(){if(!confirm('自動保存をやめます（ファイルはそのまま残ります）。よろしいですか？'))return;afH=null;afOK=false;afName='';await idbSet('autofile',null);reDraw();toast('自動保存をやめました')}
+function afQueue(){if(!afH||!afOK)return;clearTimeout(afT);afT=setTimeout(afWrite,2000)}
+async function afWrite(){if(!afH||!afOK||wiped)return;try{const w=await afH.createWritable();await w.write(backupJson());await w.close();S.pref.bk.auto=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}catch(e){afOK=false;updBk()}}
+const IS_FILE=location.protocol==='file:';
+// ネットが使えない学校のパソコン用：アプリ本体（この1ファイル）を保存して、ファイルを開くだけで使えるようにする
+const offLink=(cls,label)=>IS_FILE?'':`<a class="btn ${cls||''}" href="index.html" download="成績まとめ.html" data-off>${label||'オフライン版を保存'}</a>`;
+function offDlg(){dlg(`<h3>ネットにつながらないパソコンで使う</h3>
+  <p class="sub">学校のパソコンでこのサイトが開けないときは、アプリを1つのファイル（成績まとめ.html）として持っていけます。</p>
+  <ol class="offSteps">
+    <li><b>ここで保存</b>：下のボタンで「成績まとめ.html」を保存します（「ダウンロード」に入ります）。</li>
+    <li><b>学校のパソコンへ</b>：USBメモリ・マイドライブ・OneDrive・メールなどで移します。<br><small>マイドライブの場合は、ブラウザで開かずに<b>いったんパソコンにダウンロード</b>してください（ドライブの画面の中ではアプリは動きません）。パソコン用のGoogleドライブを入れているなら、そのフォルダから直接開けます。</small></li>
+    <li><b>ダブルクリックで開く</b>：ChromeかEdgeで開くと、そのまま使えます。インターネットは使いません。</li>
+  </ol>
+  <p class="sub"><b>データについて</b>：データはそのパソコンのブラウザに保存されます。サイト版や別のパソコンとは別々なので、続きをするときは「バックアップを保存」→「バックアップから戻す」で移してください。</p>
+  <div class="row" style="margin-top:14px">${offLink('pri go','成績まとめ.html を保存')}<button class="btn" id="dOk">閉じる</button></div>`,()=>{$('#dOk').onclick=closeDlg;document.querySelectorAll('#dlg [data-off]').forEach(a=>a.onclick=()=>setTimeout(()=>toast('保存しました。ファイルは「ダウンロード」にあります'),300))});}
+function dataCard(){const b=S.pref.bk,last=b.last,snaps=getSnaps();
+  return`<section class="card" id="dataCard"><h2>データを守る</h2><p class="sub">データはこの端末のブラウザの中だけにあります。ブラウザのデータを消すと成績も消えるので、ときどきバックアップを保存してください。</p>
+  <div class="dgrid">
+    <div class="dbox" id="bkCard"><b>バックアップ</b><small>${last?'最後に保存：'+fmtDate(last):'まだ保存していません'}</small>
+      <div class="row"><button class="btn pri" id="bSave">バックアップを保存</button><button class="btn" id="bLoad">バックアップから戻す</button></div>
+      <div class="opt"><span>保存をうながす</span><select id="bkEvery" class="dsel">${[[3,'3日ごと'],[7,'7日ごと'],[14,'14日ごと'],[0,'知らせない']].map(([d,l])=>`<option value="${d}"${b.every===d?' selected':''}>${l}</option>`).join('')}</select></div></div>
+    <div class="dbox"><b>自動保存</b>${afSupported()?(afH?`<small>「${esc(afName)}」に自動で保存しています${b.auto?`（最後：${fmtDate(b.auto)}）`:''}${afOK?'':'。今は止まっています'}</small>
+        <div class="row">${afOK?'':'<button class="btn pri" id="afRes">再開する</button>'}<button class="btn" id="afStop">やめる</button></div>`
+      :`<small>変えるたびに、選んだファイルへ自動で保存します。OneDriveなどのフォルダに置くと、さらに安心です。</small><div class="row"><button class="btn" id="afPick">保存するファイルを選ぶ</button></div>`)
+      :'<small>このブラウザでは使えません（パソコンのChrome・Edgeで使えます）。こまめに「バックアップを保存」してください。</small>'}</div>
+    <div class="dbox"><b>以前の状態に戻す</b><small>この端末で、開いた日ごとの状態を5日分のこしています。</small>
+      ${snaps.length?`<div class="chips">${snaps.slice().reverse().map(x=>`<button class="btn sm" data-snap="${x.t}">${fmtDate(x.t)}</button>`).join('')}</div>`:'<small>まだありません（明日から使えます）。</small>'}</div>
+    <div class="dbox"><b>ネットにつながらないパソコンで使う</b>${IS_FILE?'<small>今は<b>オフライン版（ファイル）</b>で使っています。データはこのパソコンのブラウザに保存されます。サイト版や別のパソコンとは別なので、こまめに「バックアップを保存」してください。</small>'
+      :'<small>学校のパソコンでこのサイトが開けないときは、アプリを1つのファイルにして持っていけます。開くだけで使え、インターネットは使いません。</small><div class="row"><button class="btn" id="offHow">保存のしかた</button></div>'}</div>
+  </div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="cRen">クラス名を変える</button><button class="btn danger" id="cDel">このクラスを消す</button></div></section>`}
+function bindDataCard(c){
+  $('#bSave').onclick=doBackup;$('#bLoad').onclick=()=>pickFile(restore);$('#offHow')&&($('#offHow').onclick=offDlg);
+  $('#bkEvery').onchange=e=>{S.pref.bk.every=+e.target.value;save();updBk();toast('保存しました')};
+  $('#afPick')&&($('#afPick').onclick=afPick);$('#afRes')&&($('#afRes').onclick=afResume);$('#afStop')&&($('#afStop').onclick=afStop);
+  document.querySelectorAll('[data-snap]').forEach(b=>b.onclick=()=>useSnap(+b.dataset.snap));
+  $('#cRen').onclick=()=>renameDlg(c);
+  $('#cDel').onclick=()=>{if(!confirm(`「${c.name}」を、名簿や点数ごと消します。よろしいですか？（すぐなら ⌘Z で戻せます）`))return;
+    S.classes=S.classes.filter(k=>k!==c);S.cur=S.classes[0]?.id||null;S.tab='roster';save();render();toast('クラスを消しました')};
+}
+
+/* ---------- Excel（.xlsx）で書き出す ---------- */
+const CRCT=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xedb88320^(c>>>1):c>>>1;t[n]=c>>>0}return t})();
+const crc32=b=>{let c=0xffffffff;for(const v of b)c=CRCT[(c^v)&255]^(c>>>8);return(c^0xffffffff)>>>0};
+function zipStore(files){const enc=new TextEncoder(),parts=[],cen=[];let off=0;
+  for(const [name,text] of files){const n=enc.encode(name),b=enc.encode(text),c=crc32(b),h=new Uint8Array(30+n.length),v=new DataView(h.buffer);
+    v.setUint32(0,0x04034b50,true);v.setUint16(4,20,true);v.setUint16(6,0x0800,true);v.setUint32(14,c,true);v.setUint32(18,b.length,true);v.setUint32(22,b.length,true);v.setUint16(26,n.length,true);h.set(n,30);parts.push(h,b);
+    const d=new Uint8Array(46+n.length),w=new DataView(d.buffer);w.setUint32(0,0x02014b50,true);w.setUint16(4,20,true);w.setUint16(6,20,true);w.setUint16(8,0x0800,true);w.setUint32(16,c,true);w.setUint32(20,b.length,true);w.setUint32(24,b.length,true);w.setUint16(28,n.length,true);w.setUint32(42,off,true);d.set(n,46);cen.push(d);off+=h.length+b.length}
+  const cs=cen.reduce((a,x)=>a+x.length,0),e=new Uint8Array(22),ev=new DataView(e.buffer);ev.setUint32(0,0x06054b50,true);ev.setUint16(8,files.length,true);ev.setUint16(10,files.length,true);ev.setUint32(12,cs,true);ev.setUint32(16,off,true);
+  return new Blob([...parts,...cen,e],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})}
+function xlsxBlob(sheets){
+  const x=v=>String(v??'').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const col=n=>{let s='';for(n++;n;n=Math.floor((n-1)/26))s=String.fromCharCode(65+(n-1)%26)+s;return s};
+  const D='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n',NS='http://schemas.openxmlformats.org/spreadsheetml/2006/main',RL='http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+  const files=[['[Content_Types].xml',D+`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+    ['_rels/.rels',D+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${RL}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml',D+`<workbook xmlns="${NS}" xmlns:r="${RL}"><sheets>${sheets.map((s,i)=>`<sheet name="${x(s.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')}</sheets></workbook>`],
+    ['xl/_rels/workbook.xml.rels',D+`<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="${RL}/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length+1}" Type="${RL}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml',D+`<styleSheet xmlns="${NS}"><fonts count="2"><font><sz val="11"/><name val="Yu Gothic"/></font><font><b/><sz val="11"/><name val="Yu Gothic"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEFEFF4"/><bgColor indexed="64"/></patternFill></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1"/><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]];
+  sheets.forEach((s,i)=>{
+    const body=s.rows.map((row,r)=>`<row r="${r+1}">`+row.map((v,ci)=>{if(v==null||v==='')return'';const ref=col(ci)+(r+1),st=r===0?' s="1"':(s.wrap===ci?' s="2"':'');
+      return typeof v==='number'&&Number.isFinite(v)?`<c r="${ref}"${st}><v>${v}</v></c>`:`<c r="${ref}" t="inlineStr"${st}><is><t xml:space="preserve">${x(v)}</t></is></c>`}).join('')+'</row>').join('');
+    const head=s.rows[0]||[],cols=head.length?`<cols>${head.map((h,ci)=>`<col min="${ci+1}" max="${ci+1}" width="${s.wrap===ci?70:ci===1?16:Math.min(36,Math.max(8,String(h).length*2+2))}" customWidth="1"/>`).join('')}</cols>`:'';
+    files.push([`xl/worksheets/sheet${i+1}.xml`,D+`<worksheet xmlns="${NS}"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>${cols}<sheetData>${body}</sheetData></worksheet>`])});
+  return zipStore(files)}
+function downloadBlob(name,b){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name.replace(/[\\/:*?"<>|]/g,'_');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+function exportXlsx(c){const r=c.rule,st=sorted(c),res=st.map(s=>({s,x:calc(c,s)})),N=v=>typeof v==='string'&&/^-?\d+(\.\d+)?$/.test(v)?+v:v,K=KI(r),pc=p=>p==null?'':+r1(p);
+  const sh=[{name:'成績',rows:[r.exp.map(k=>expHeadLabel(r,k)),...res.map(({s,x})=>expRow(c,s,x).map(N))]}];
+  sh.push({name:'観点別',rows:[['番号','名前',...K.flatMap(k=>r.useLv?[r.kan[k]+'（%）',r.kan[k]]:[r.kan[k]+'（%）']),...(K.length>1?['総合（%）']:[]),...(r.hs?['評定']:[]),'メモ'],
+    ...res.map(({s,x})=>[s.num??'',s.name,...x.k.flatMap(k=>r.useLv?[pc(k.p),lvl(r,k.g)]:[pc(k.p)]),...(K.length>1?[pc(x.p)]:[]),...(r.hs?[x.h??'']:[]),noteTxt(c,x)])]});
+  if(c.kind!=='year'&&c.items.length){const cols=[];c.items.forEach(it=>{cols.push({it,re:false});if(it.rt)cols.push({it,re:true})});
+    sh.push({name:'点数一覧',rows:[['番号','名前',...cols.map(({it,re})=>re?it.name+'（再テスト）':`${it.name}（${r.ks[it.k]}・${it.t==='abc'?lvTxt(r):it.t==='ox'?'○×':it.max+'点'}）`)],
+      ...st.map(s=>[s.num??'',s.name,...cols.map(({it,re})=>{const v=(re?c.rt:c.sc)[it.id]?.[s.id];return v===undefined?'':it.t?dispVal(c,it,v):v})])]})}
+  if(st.some(s=>(c.cm[s.id]||'').trim()))sh.push({name:'所見',wrap:2,rows:[['番号','名前','所見'],...st.map(s=>[s.num??'',s.name,c.cm[s.id]||''])]});
+  downloadBlob(`成績_${c.name}.xlsx`,xlsxBlob(sh));toast('Excelファイルを保存しました。ファイルは「ダウンロード」にあります')}
+
+/* ---------- 共通 ---------- */
+function bindGo(v){v.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{S.tab=b.dataset.go;save();render();scrollTo(0,0)})}
+function dlg(html,mount){const d=$('#dlg');$('#dlgBody').innerHTML=html;$('#dlgBody').querySelectorAll('[data-close]').forEach(b=>b.onclick=closeDlg);if(!d.open)d.showModal();mount&&mount()}
+function closeDlg(){const d=$('#dlg');if(d.open)d.close()}
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')closeDlg()});
+let fileCb=null;
+function pickFile(cb){fileCb=cb;const f=$('#fileIn');f.value='';f.click()}
+$('#fileIn').onchange=async e=>{const f=e.target.files[0];if(!f||!fileCb)return;let d;try{d=JSON.parse(await f.text())}catch(err){toast('ファイルを読めませんでした');return}fileCb(d)};
+function restore(d){if(!valid(d)||!d.classes.length){toast('成績まとめのバックアップではないようです');return}
+  if(S.classes.length&&!confirm('今のデータを、バックアップの内容で置き換えます。よろしいですか？'))return;
+  const lock=S.pref.lock;S=d;S.classes.forEach(normClass);S.pref=normPref(d.pref);S.pref.lock=lock;
+  if(!S.classes.some(c=>c.id===S.cur))S.cur=S.classes[0].id;S.tab??='roster';saveNow();render();toast('バックアップから戻しました')}
+function download(name,text,type,bom){const b=new Blob([bom?'﻿':'',text],{type});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name.replace(/[\\/:*?"<>|]/g,'_');document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+async function copyText(t){try{await navigator.clipboard.writeText(t)}catch(e){const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();document.execCommand('copy');ta.remove()}toast('コピーしました。Excelや校務システムに貼り付けできます')}
+
+if(S.cur&&!cur())S.cur=S.classes[0]?.id||null;
+lastJ=snap();updUndo();
+if(S.classes.length&&!S.pref.bk.first)S.pref.bk.first=Date.now();
+takeSnap();afInit();try{navigator.storage?.persist?.().catch(()=>{})}catch(e){}
+if(S.pref.lock)lockNow();else render();
+if(IS_FILE&&$('#offMark'))$('#offMark').textContent='（オフライン版）';
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
