@@ -367,6 +367,8 @@ body.touring{overflow-anchor:none}
 #bkBar .btn:not(.pri){background:rgba(255,255,255,.12);border-color:transparent;color:#f5f5f7}
 @media (max-width:560px){#bkBar{flex-direction:column;align-items:stretch;gap:8px}#bkBar .row{justify-content:flex-end}.rbtn .btn{padding:3px 8px}}
 @media print{#bkBar{display:none!important}}
+
+#view[data-tab=annual] .card{animation:none!important;opacity:1!important;transform:none!important}
 </style>
 </head>
 <body>
@@ -384,13 +386,14 @@ body.touring{overflow-anchor:none}
     <button data-tab="roster">名簿</button>
     <button data-tab="grid">点数</button>
     <button data-tab="result">結果</button>
+    <button data-tab="annual">通年・内申</button>
     <button data-tab="comment" hidden>所見</button>
     <button data-tab="docs" hidden>資料</button>
     <button data-tab="rule">ルール</button>
   </nav>
 </header>
 <main id="view"></main>
-<footer>成績まとめ v4.1<span id="offMark"></span> ・ 入れたデータはこの端末の中だけに保存され、外には送られません。</footer>
+<footer>成績まとめ v4.2<span id="offMark"></span> ・ 入れたデータはこの端末の中だけに保存され、外には送られません。</footer>
 <dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
 <div id="toast" role="status"></div>
 <div id="bkBar" hidden role="status"><span id="bkMsg"></span><span class="row" style="flex:none"><button class="btn sm pri" id="bkNow">今すぐ保存</button><button class="btn sm" id="bkLater">あとで</button></span></div>
@@ -541,12 +544,14 @@ function itemParts(c,s){const r=c.rule,ps=[],cnts=[];let miss=0;
       const x=v==='未'?0:toPts(c,it,v),w=it.w||1;n+=w*x/it.max;d+=w}
     ps.push(d?n/d*100:null);cnts.push(cnt)}
   return{ps,cnts,miss,notes:[]}}
-function srcClasses(c){return(c.src||[]).map(x=>({w:+x.w||1,c:S.classes.find(k=>k.id===x.id&&k.kind!=='year')})).filter(x=>x.c)}
+function srcClasses(c){return(c.src||[]).map(x=>({w:+x.w||1,c:c.sourceSnapshot?.[x.id]||S.classes.find(k=>k.id===x.id&&k.kind!=='year')})).filter(x=>x.c)}
 function findStu(c,name){const n=nn(name);return n?c.students.find(x=>nn(x.name)===n):null}
 function yearParts(c,s){const K=c.rule.kan.length,acc=KI(c.rule).map(()=>({n:0,d:0})),notes=[];let lack=0;
-  for(const {w,c:sc} of srcClasses(c)){const ss=findStu(sc,s.name);if(!ss){lack++;continue}
+  for(const {w,c:sc} of srcClasses(c)){if(!summaryCompatible(c,sc)){notes.push(sc.name+'：観点が異なるため集計から除外');continue}const ss=findStu(sc,s.name);if(!ss){lack++;continue}
     calc(sc,ss).k.forEach((x,i)=>{if(i<K&&x.p!=null){acc[i].n+=w*x.p;acc[i].d+=w}})}
   if(lack)notes.push(`${lack}つの学期に名前なし`);
+  if(acc.some(a=>a.d===0))notes.push('得点率のない観点あり');
+  if(srcClasses(c).length!==(c.src||[]).length)notes.push('参照元のクラスが削除されています');
   return{ps:acc.map(a=>a.d?a.n/a.d:null),cnts:acc.map(a=>a.d?1:0),miss:0,notes}}
 function calc(c,s){
   const r=c.rule,K=r.kan.length,hs=r.hs,o=c.ovr[s.id]||{},pt=c.kind==='year'?yearParts(c,s):itemParts(c,s),res={k:[],miss:pt.miss,notes:pt.notes};
@@ -599,7 +604,7 @@ function render(){
   v.dataset.tab=c?S.tab:'welcome';
   if(!c){v.innerHTML=welcome();bindWelcome();if(tourOn)tourPlace();return}
   if(c.kind==='year')syncYear(c);
-  ({roster:rRoster,grid:rGrid,result:rResult,comment:rComment,docs:rDocs,rule:rRule}[S.tab]||rRoster)(c,v);
+  ({roster:rRoster,grid:rGrid,result:rResult,comment:rComment,docs:rDocs,annual:rAnnual,rule:rRule}[S.tab]||rRoster)(c,v);
   addHowto(c,v);updBk();
   if(tourOn)tourPlace();
 }
@@ -1115,7 +1120,7 @@ function rYearRoster(c,v){
 function rTerms(c,v){
   const others=S.classes.filter(k=>k!==c&&k.kind!=='year'),src=new Map(c.src.map(x=>[x.id,x.w])),use=srcClasses(c),st=sorted(c);
   v.innerHTML=`<div id="termRoot"><section class="hero"><div class="eyebrow">学期 ・ 学年のまとめ</div><h1>${esc(c.name)}</h1>${stepper(c,'grid')}<p>合わせる学期のクラスを選び、重みを決めます。観点ごとの得点率を重みで平均して、評価と評定を出します（基準は「ルール」で決めます）。</p></section>
-  <section class="card"><h2>合わせる学期</h2>
+  <section class="card"><h2>合わせる学期</h2>${c.sourceSnapshot?'<p class="sub">元データ固定中です。元の学期を変更しても、この集計には反映されません。変更する場合は「通年・内申」で固定を解除してください。</p>':''}
     ${others.length?others.map(k=>`<div class="opt"><label class="chk"><input type="checkbox" data-src="${k.id}"${src.has(k.id)?' checked':''}> ${esc(k.name)}（${k.students.length}人）</label>
       <label class="chk" style="color:var(--sub)">重み <input type="number" data-sw="${k.id}" value="${src.get(k.id)??1}" min="0.1" step="0.5" style="width:84px;height:auto;padding:5px 8px;margin:0"${src.has(k.id)?'':' disabled'}></label></div>`).join('')
     :'<p class="sub">ほかのクラスがまだありません。先に学期ごとのクラス（例：2年1組 数学 1学期）を作ってください。</p>'}
@@ -1125,10 +1130,36 @@ function rTerms(c,v){
       return`<td>${u.c.rule.useLv?`<span class="lt">${x.k.map(k=>esc(lvl(u.c.rule,k.g)||'－')).join('')}</span> `:`<span class="pc">${r1(x.p)}%</span> `}<b>${x.h??''}</b></td>`}).join('')}</tr>`).join('')}</tbody></table></div>
     <p class="sub" style="margin:8px 0 0">左から${c.rule.ks.map(esc).join('・')}の評価と、その学期の評定です。</p></section>`:''}
   ${use.length?'<div class="row" style="justify-content:flex-end;margin-top:4px"><button class="btn pri" data-go="result">結果を見る →</button></div>':''}</div>`;bindGo(v);
-  $('#termRoot').addEventListener('change',e=>{const t=e.target;
+  if(c.sourceSnapshot)$('#termRoot').querySelectorAll('input').forEach(t=>t.disabled=true);
+  $('#termRoot').addEventListener('change',e=>{if(c.sourceSnapshot)return;const t=e.target;
     if(t.dataset.src){if(t.checked)c.src.push({id:t.dataset.src,w:1});else c.src=c.src.filter(x=>x.id!==t.dataset.src);c.src.sort((a,b)=>S.classes.findIndex(k=>k.id===a.id)-S.classes.findIndex(k=>k.id===b.id));
       save();render()}
     else if(t.dataset.sw){const x=c.src.find(y=>y.id===t.dataset.sw),w=+t.value;if(x&&w>0){x.w=w;save();render()}else toast('重みは0より大きい数にしてください')}});
+}
+
+
+/* ---------- 通年・内申（複数回の独立した集計） ---------- */
+function summaryCompatible(a,b){return a.rule.kan.length===b.rule.kan.length&&a.rule.kan.every((n,i)=>nn(n)===nn(b.rule.kan[i]))}
+function summaryIssues(c){const rows=srcClasses(c),out=[];
+ for(const {c:sc} of rows){if(!summaryCompatible(c,sc))out.push(sc.name+'：観点の構成が異なります');const names=new Set;for(const s of sorted(sc)){const n=nn(s.name);if(names.has(n))out.push(sc.name+'：同姓同名「'+s.name+'」は名簿で識別できる名前にしてください');names.add(n)}}
+ if(rows.length!==(c.src||[]).length)out.push('参照元のクラスが削除されています');
+ for(const s of sorted(c)){for(const {c:sc} of rows){const st=findStu(sc,s.name);if(!st){out.push(s.name+'：'+sc.name+'に名前なし');continue}if(calc(sc,st).k.some(k=>k.p==null))out.push(s.name+'：'+sc.name+'に得点率のない観点あり')}}return [...new Set(out)]}
+function rAnnual(c,v){const yr=c.kind==='year',summaries=S.classes.filter(k=>k.kind==='year');const issues=yr?summaryIssues(c):[];
+ v.innerHTML=`<section class="hero"><div class="eyebrow">通年・内申</div><h1>要録用・内申用の成績をまとめる</h1><p>学期のクラスを選んで、用途ごとに別の集計を作れます。要録用、内申1回目、内申2回目をそれぞれ残せます。</p></section>
+ <section class="card"><h2>新しい集計を作る</h2><p class="sub">各学期の観点別得点率を重み付き平均し、この集計のルールで評価・評定を再判定します。評定の単純平均ではありません。学校の基準に合わせて、重み・ルール・最終評定を確認してください。</p><button class="btn pri" id="summaryNew">要録用・内申用を作成</button></section>
+ ${yr?`<section class="card"><h2>${esc(c.name)}</h2><p>${c.sourceSnapshot?'元データ固定済み（'+esc(c.frozenAt||'')+'）':'元の学期の点数変更を反映する集計です。'}</p><p class="sub">固定するのは参照する点数・名簿・学期の重みです。この集計自身のルール・手修正は引き続き変更できます。</p><div class="row"><button class="btn" data-go="grid">学期・重み</button><button class="btn" data-go="rule">判定ルール</button><button class="btn pri" data-go="result">結果・コピー・CSV</button><button class="btn" id="summaryFreeze">${c.sourceSnapshot?'元データの固定を解除':'提出時点の元データを固定'}</button></div>${issues.length?`<p class="sub" role="alert">集計前の確認：${issues.map(esc).join('／')}。名前なし・得点率なしのデータは平均から除外されます。</p>`:''}</section>`:''}
+ <section class="card"><h2>保存した集計（${summaries.length}件）</h2>${summaries.length?summaries.map(k=>`<div class="opt"><span>${esc(k.name)} <small>${k.sourceSnapshot?'元データ固定':'随時反映'} ・ ${k.src.length}学期</small></span><button class="btn" data-summary="${k.id}">開く</button></div>`).join(''):'<p class="sub">まだありません。回数の制限なく作成できます。</p>'}</section>
+ <section class="card"><h2>使い方</h2><p>① 学期ごとにクラスを作り、同じ生徒名・同じ観点で点数を入力します。<br>②「要録用・内申用を作成」で集計対象と重みを選びます。<br>③ 結果とルールを確認し、必要に応じて評定を手で調整します。<br>④ 提出前に元データを固定し、結果の表をコピー・CSV出力します。次の内申は新しい集計として作れます。</p><p class="sub">学期の途中で評定を出す場合は、その時点の点数を入力して集計を作り、元データを固定します。既存の学期クラスと点数はそのまま使えます。</p></section>`;
+ bindGo(v);$('#summaryNew').onclick=()=>summaryDlg(c);v.querySelectorAll('[data-summary]').forEach(b=>b.onclick=()=>{S.cur=b.dataset.summary;S.tab='annual';save();render()});
+ if(yr)$('#summaryFreeze').onclick=()=>{if(c.sourceSnapshot){if(!confirm('固定を解除すると、現在の学期の点数・名簿を再反映します。解除しますか？'))return;delete c.sourceSnapshot;delete c.frozenAt}else{syncYear(c);const errors=summaryIssues(c);if(!c.src.length||errors.length){toast('固定できません。対象学期・観点・名簿・未入力を確認してください');return}c.sourceSnapshot=Object.fromEntries(srcClasses(c).map(x=>[x.c.id,JSON.parse(JSON.stringify(x.c))]));c.frozenAt=new Date().toLocaleString('ja-JP')}save();render()};
+}
+function summaryDlg(base){const options=S.classes.filter(k=>k.kind!=='year');if(!options.length){toast('先に学期のクラスを作成してください');return}
+ const ref=base.kind==='year'?(srcClasses(base)[0]?.c||options[0]):base;
+ dlg(`<h3>要録用・内申用を作成</h3><label class="field">用途<select class="dsel" id="sumPurpose"><option>要録用（通年）</option><option>内申1回目</option><option>内申2回目</option><option>その他の評定</option></select></label><label class="field">保存名<input id="sumName" value="${esc(ref.name+' 要録用（通年）')}"></label><p class="sub">合わせる学期と重み（1：1：1など）を選びます。観点の構成が異なるクラスは選べません。別の組・教科・年度が混ざらないよう確認してください。</p>${options.map(k=>{const ok=summaryCompatible(ref,k);return `<div class="opt"><label class="chk"><input type="checkbox" data-sum-src="${k.id}" ${ok?'':'disabled'} ${k.id===ref.id?'checked':''}>${esc(k.name)}${ok?'':'（観点が異なります）'}</label><input type="number" aria-label="${esc(k.name)}の重み" data-sum-w="${k.id}" value="1" min="0.1" step="0.1" style="width:80px"></div>`}).join('')}<p id="sumError" role="alert" class="sub"></p><div class="row"><button class="btn" data-close>やめる</button><button class="btn pri" id="sumCreate">作成</button></div>`,()=>{
+ $('#sumPurpose').onchange=()=>$('#sumName').value=ref.name+' '+$('#sumPurpose').value;
+ $('#sumCreate').onclick=()=>{const name=$('#sumName').value.trim();const ids=[...document.querySelectorAll('[data-sum-src]:checked')].map(x=>x.dataset.sumSrc);const src=ids.map(id=>({id,w:Number(document.querySelector('[data-sum-w="'+id+'"]').value)}));if(!name||!src.length||src.some(x=>!Number.isFinite(x.w)||x.w<=0)){ $('#sumError').textContent='保存名、対象学期、0より大きい重みを入力してください';return}
+ const c=newClass(name,ref);c.kind='year';c.src=src;c.excl=[];c.purpose=$('#sumPurpose').value;S.classes.push(c);syncYear(c);S.cur=c.id;S.tab='annual';closeDlg();save();render();toast('集計を作成しました。結果と判定ルールを確認してください')};
+ });
 }
 
 /* ---------- 所見 ---------- */
@@ -1222,7 +1253,7 @@ function dStat(c,b,st){
 function dCmp(c,b,st){
   const P=S.pref.chg,others=S.classes.filter(k=>k!==c),pc=others.find(k=>k.id===c.cmp)||null;
   const selHtml=`<label class="field">比べるクラス（前の学期など）<select id="cmpSel" class="dsel" style="display:block;width:100%;max-width:420px;margin-top:4px"><option value="">選んでください</option>${others.map(k=>`<option value="${k.id}"${k===pc?' selected':''}>${esc(k.name)}</option>`).join('')}</select></label>`;
-  if(!pc){b.innerHTML=`<section class="card">${others.length?selHtml:'<p class="sub">比べるクラスがありません。学期ごとにクラスを作ると、ここで比べられます。</p>'}</section>`;bindCmpSel(c);return}
+  if(!pc){b.innerHTML=`<section class="card">${others.length?selHtml:'<p class="sub">比べるクラスがありません。学期ごとにクラスを作ると、ここで比べられます。</p>'}<p class="sub">1〜3学期の要録用成績や、内申用評定の作成は「通年・内申」から行えます。</p><button class="btn pri" data-go="annual">通年・内申へ</button></section>`;bindCmpSel(c);bindGo(b);return}
   const V=GV;
   const rows=st.map(s=>{const ps=findStu(pc,s.name);if(!ps)return{s,none:true};const x=calc(c,s),y=calc(pc,ps);
     const dh=x.h!=null&&y.h!=null?x.h-y.h:null,dk=x.k.map((k,i)=>k.g&&y.k[i].g?V[k.g]-V[y.k[i].g]:null);
